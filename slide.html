@@ -35,6 +35,7 @@ body.has #drop{display:none}
 .btn.on{border-color:var(--acc);background:#ffb70322}
 .btn:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .txt{font-size:14px}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}   /* 圖示都是內嵌 SVG，所有作業系統看到的樣子一致，顏色跟隨文字色 */
 .primary{background:var(--acc);color:#1b1d22;font-weight:600;padding:0 22px;font-size:15px}
 .primary:hover{background:#ffc43a}
 #bar{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--bar);border-top:1px solid var(--line);
@@ -55,6 +56,51 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path stroke-miterlimit="3" d="M5.5 15L6.8175 11.4867A0.75 0.75 0 0 1 7.5198 11L19.8799 11A1.5 1.5 0 0 1 21.2944 12.9992L19.3532 18.4992A1.5 1.5 0 0 1 17.9387 19.5L4.5 19.5A1.5 1.5 0 0 1 3 18L3 6A1.5 1.5 0 0 1 4.5 4.5L9.1893 4.5A0.75 0.75 0 0 1 9.7197 4.7197L11.7803 6.7803A0.75 0.75 0 0 0 12.3107 7L19 7A1 1 0 0 1 20 8L20 11"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="i-hl" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+  <!--
+  「隨意線」圖示路徑來自 Tabler Icons，依 MIT 授權使用，授權聲明如下：
+
+  MIT License
+
+  Copyright (c) 2020-2026 Paweł Kuna
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  -->
+  <symbol id="i-free" viewBox="0 0 24 24"><path stroke-miterlimit="3" d="M3 17C6 14 9 10.5 9 7.5C9 3.5 4.5 4 4.5 8C4.5 12 7.5 17 10 17C11.5 17 12 14.8 12.7 13.3C13.1 12.5 13.5 12.6 13.6 13.5C13.85 15.75 14.5 17 16 17C17.2 17 17.8 14.5 19 14.5C20 14.5 20 16 21 16.5"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/></symbol>
+  <symbol id="i-ell" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
+  <symbol id="i-laser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" stroke="#ff1f1f" opacity=".3"/><circle cx="12" cy="12" r="7" stroke="#ff1f1f" opacity=".6"/><circle cx="12" cy="12" r="3.6" fill="#ff1f1f" stroke="#ff1f1f"/><circle cx="12" cy="12" r="1.2" fill="#fff" stroke="none"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path stroke-miterlimit="3" d="M8 13V5.5C8 3.5 11 3.5 11 5.5V3.8C11 1.7 14 1.7 14 3.8V5C14 3 17 3 17 5V7.7C17 5.7 20 5.7 20 7.7V13C20 18.5 17.3 21 13.2 21C9.7 21 8.2 19.4 6.5 17.2L3.8 13.7C2.3 11.7 4.6 9.8 6.2 11.3Z"/><path stroke-miterlimit="3" d="M11 5.5L11 10"/><path stroke-miterlimit="3" d="M14 5L14 10"/><path stroke-miterlimit="3" d="M17 7.7L17 11"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
 <div id="stage">
   <div id="drop">
     <h1>上傳簡報，直接在上面寫字</h1>
@@ -70,26 +116,26 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
 </div>
 
 <div id="bar">
-  <label class="btn" for="file" title="開啟檔案">📂</label>
+  <label class="btn" for="file" title="開啟檔案"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></label>
   <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
   <span class="sep"></span>
-  <button class="btn" id="prev" title="上一頁（←）">◀</button>
+  <button class="btn" id="prev" title="上一頁（左方向鍵）"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
   <span id="pg">0 / 0</span>
-  <button class="btn" id="next" title="下一頁（→ 或空白鍵）">▶</button>
+  <button class="btn" id="next" title="下一頁（右方向鍵或空白鍵）"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
   <span class="sep"></span>
-  <button class="btn tool on" data-t="pen" title="畫筆（P）：可搭配右邊的隨意線、直線、方形、圓形">✏️</button>
-  <button class="btn tool" data-t="hl" title="螢光筆（H）：可搭配右邊的隨意線、直線、方形、圓形">🖍</button>
+  <button class="btn tool on" data-t="pen" title="畫筆（P）：可搭配右邊的隨意線、直線、方形、圓形"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></button>
+  <button class="btn tool" data-t="hl" title="螢光筆（H）：可搭配右邊的隨意線、直線、方形、圓形"><svg class="ic" aria-hidden="true"><use href="#i-hl"/></svg></button>
   <span class="sep"></span>
   <span id="shapes">
-    <button class="btn shp on" data-s="free" title="隨意線（D）">∿</button>
-    <button class="btn shp" data-s="line" title="直線（L）：用目前的畫筆或螢光筆畫；接近水平或垂直時會自動拉直">╱</button>
-    <button class="btn shp" data-s="rect" title="方形（R）：用目前的畫筆或螢光筆畫；接近正方形時會自動變正方形">▭</button>
-    <button class="btn shp" data-s="ell" title="圓形（O）：用目前的畫筆或螢光筆畫；接近正圓時會自動變正圓">◯</button>
+    <button class="btn shp on" data-s="free" title="隨意線（D）"><svg class="ic" aria-hidden="true"><use href="#i-free"/></svg></button>
+    <button class="btn shp" data-s="line" title="直線（L）：用目前的畫筆或螢光筆畫；接近水平或垂直時會自動拉直"><svg class="ic" aria-hidden="true"><use href="#i-line"/></svg></button>
+    <button class="btn shp" data-s="rect" title="方形（R）：用目前的畫筆或螢光筆畫；接近正方形時會自動變正方形"><svg class="ic" aria-hidden="true"><use href="#i-rect"/></svg></button>
+    <button class="btn shp" data-s="ell" title="圓形（O）：用目前的畫筆或螢光筆畫；接近正圓時會自動變正圓"><svg class="ic" aria-hidden="true"><use href="#i-ell"/></svg></button>
   </span>
   <span class="sep"></span>
-  <button class="btn tool" data-t="er" title="橡皮擦（E）">🧽</button>
-  <button class="btn tool" data-t="laser" title="雷射筆（B）：按住左鍵或觸控拖曳，紅色光暈＋白色細線，放開後 1 秒內整條一起淡出，不會留在頁面上">🔴</button>
-  <button class="btn tool" data-t="pan" title="平移畫面（V）">🖐</button>
+  <button class="btn tool" data-t="er" title="橡皮擦（E）"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></button>
+  <button class="btn tool" data-t="laser" title="雷射筆（B）：按住左鍵或觸控拖曳，紅色光暈加白色細線，放開後 1 秒內整條一起淡出，不會留在頁面上"><svg class="ic" aria-hidden="true"><use href="#i-laser"/></svg></button>
+  <button class="btn tool" data-t="pan" title="平移畫面（V）"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg></button>
   <span class="sep"></span>
   <button class="btn sw on" data-c="#e53935" style="background:#e53935" aria-label="紅"></button>
   <button class="btn sw" data-c="#1e88e5" style="background:#1e88e5" aria-label="藍"></button>
@@ -101,16 +147,16 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
     <option value="0.6">細</option><option value="1" selected>中</option><option value="2">粗</option><option value="3.5">特粗</option>
   </select>
   <span class="sep"></span>
-  <button class="btn" id="undo" title="復原（Ctrl+Z）">↶</button>
-  <button class="btn" id="clear" title="清除本頁（Delete）">🗑</button>
+  <button class="btn" id="undo" title="復原（Ctrl+Z）"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+  <button class="btn" id="clear" title="清除本頁（Delete）"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
   <span class="sep"></span>
-  <button class="btn" id="zout" title="縮小（-）">－</button>
+  <button class="btn" id="zout" title="縮小（-）"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
   <button class="btn txt" id="zl" title="回到完整頁面（0）">100%</button>
-  <button class="btn" id="zin" title="放大（+）">＋</button>
+  <button class="btn" id="zin" title="放大（+）"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <button class="btn txt on" id="td" title="開啟：筆與手指都能寫字（雙指仍可縮放平移）。關閉：手指只能平移縮放">觸控寫字</button>
-  <button class="btn" id="full" title="全螢幕（F）">⛶</button>
+  <button class="btn" id="full" title="全螢幕（F）"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
 </div>
-<button class="btn" id="fab" title="顯示工具列">☰</button>
+<button class="btn" id="fab" title="顯示工具列"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -500,7 +546,7 @@ document.addEventListener('keydown',e=>{
   else{const m={p:'pen',h:'hl',e:'er',b:'laser',v:'pan'},sh={d:'free',l:'line',r:'rect',o:'ell'};if(m[K])setTool(m[K]);else if(sh[K])setShape(sh[K]);else if(K==='f')toggleFull()}
 });
 
-/* 全螢幕：工具列自動收起，右下角 ☰ 可叫回 */
+/* 全螢幕：工具列自動收起，右下角的選單按鈕可叫回 */
 let bt;
 function showBar(){
   document.body.classList.remove('bi');clearTimeout(bt);
