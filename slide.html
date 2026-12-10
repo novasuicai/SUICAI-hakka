@@ -243,12 +243,29 @@ function redraw(){
     drawStroke(s,ictx);
   }
 }
+const HL_NIB_W=1;   // 螢光筆筆頭「寬 ÷ 高」：1 = 正方形平頭；改小（例如 0.4）就是橫向較窄的斜口筆頭
+function hull(P){   // 凸包（Andrew monotone chain），方向固定，多個多邊形用 nonzero 填色時會正確聯集
+  P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+  for(const q of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(let i=P.length-1;i>=0;i--){const q=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  lo.pop();up.pop();return lo.concat(up);
+}
 function drawStroke(s,c){
   const w=cw(),h=ch(),X=u=>V.x+u*w,Y=v=>V.y+v*h,p=s.pts;if(!p.length)return;
   c.save();
+  if(s.t==='hl'){   // 平頭：筆頭是固定方向的方形，頭尾都是平的，起筆抖動或轉彎也不會鋪色不全
+    const hh=s.w*w/1000/2,hw=hh*HL_NIB_W,K=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]],path=new Path2D();
+    const sc=p.map(q=>[X(q[0]),Y(q[1])]);
+    for(let i=0;i<sc.length;i++){
+      const A=sc[i],B=sc[Math.max(0,i-1)];
+      const poly=hull(K.flatMap(k=>[[A[0]+k[0],A[1]+k[1]],[B[0]+k[0],B[1]+k[1]]]));
+      path.moveTo(poly[0][0],poly[0][1]);for(let j=1;j<poly.length;j++)path.lineTo(poly[j][0],poly[j][1]);path.closePath();
+    }
+    c.globalAlpha=.38;c.fillStyle=s.c;c.fill(path,'nonzero');c.restore();return;
+  }
   c.lineCap=c.lineJoin='round';c.lineWidth=s.w*w/1000;c.strokeStyle=s.c;
   if(s.t==='er')c.globalCompositeOperation='destination-out';
-  if(s.t==='hl'){c.globalAlpha=.38;c.lineCap='butt'}
   c.beginPath();
   if(s.t==='line'){c.moveTo(X(p[0][0]),Y(p[0][1]));c.lineTo(X(p[1][0]),Y(p[1][1]))}
   else if(s.t==='rect'){c.rect(X(p[0][0]),Y(p[0][1]),(p[1][0]-p[0][0])*w,(p[1][1]-p[0][1])*h)}
@@ -297,7 +314,11 @@ function extendStroke(e){
   const s=drawing;
   if(!isShape(s.t)){
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
-    for(const c of (evs.length?evs:[e]))s.pts.push(pt(c));
+    for(const c of (evs.length?evs:[e])){
+      const q=pt(c);
+      if(s.t==='hl'){const l=s.pts[s.pts.length-1];if(Math.hypot((q[0]-l[0])*cw(),(q[1]-l[1])*ch())<1.5)continue}   // 螢光筆略過太近的點
+      s.pts.push(q);
+    }
   }else{
     const q=pt(e),a=s.pts[0],w=cw(),h=ch();
     let dx=(q[0]-a[0])*w,dy=(q[1]-a[1])*h;const ax=Math.abs(dx),ay=Math.abs(dy);
