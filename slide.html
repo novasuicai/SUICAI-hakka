@@ -14,6 +14,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hid
 body.fs #stage{bottom:0}
 #base,#ink,#live,#laser{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
 #live,#laser{pointer-events:none}
+#shapes{display:flex;gap:4px;transition:opacity .15s}
+#shapes.dim{opacity:.45}
 #ecur{position:absolute;z-index:2;pointer-events:none;border-radius:50%;border:2px solid #111;
   box-shadow:0 0 0 2px #fff,inset 0 0 0 1px #fff;transform:translate(-50%,-50%)}
 [hidden]{display:none!important}
@@ -75,11 +77,16 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
   <span id="pg">0 / 0</span>
   <button class="btn" id="next" title="下一頁（→ 或空白鍵）">▶</button>
   <span class="sep"></span>
-  <button class="btn tool on" data-t="pen" title="隨意線 畫筆（P）">✏️</button>
-  <button class="btn tool" data-t="hl" title="螢光筆（H）">🖍</button>
-  <button class="btn tool" data-t="line" title="直線（L）：接近水平或垂直時會自動拉直">╱</button>
-  <button class="btn tool" data-t="rect" title="方形（R）：接近正方形時會自動變正方形">▭</button>
-  <button class="btn tool" data-t="ell" title="圓形（O）：接近正圓時會自動變正圓">◯</button>
+  <button class="btn tool on" data-t="pen" title="畫筆（P）：可搭配右邊的隨意線、直線、方形、圓形">✏️</button>
+  <button class="btn tool" data-t="hl" title="螢光筆（H）：可搭配右邊的隨意線、直線、方形、圓形">🖍</button>
+  <span class="sep"></span>
+  <span id="shapes">
+    <button class="btn shp on" data-s="free" title="隨意線（D）">∿</button>
+    <button class="btn shp" data-s="line" title="直線（L）：用目前的畫筆或螢光筆畫；接近水平或垂直時會自動拉直">╱</button>
+    <button class="btn shp" data-s="rect" title="方形（R）：用目前的畫筆或螢光筆畫；接近正方形時會自動變正方形">▭</button>
+    <button class="btn shp" data-s="ell" title="圓形（O）：用目前的畫筆或螢光筆畫；接近正圓時會自動變正圓">◯</button>
+  </span>
+  <span class="sep"></span>
   <button class="btn tool" data-t="er" title="橡皮擦（E）">🧽</button>
   <button class="btn tool" data-t="laser" title="雷射筆（B）：按住左鍵或觸控拖曳，紅色光暈＋白色細線，放開後 1 秒內整條一起淡出，不會留在頁面上">🔴</button>
   <button class="btn tool" data-t="pan" title="平移畫面（V）">🖐</button>
@@ -113,11 +120,11 @@ const stage=$('#stage'),base=$('#base'),ink=$('#ink'),bctx=base.getContext('2d')
 const off=document.createElement('canvas'),octx=off.getContext('2d');
 const laserC=$('#laser'),lctx=laserC.getContext('2d'),live=$('#live'),vctx=live.getContext('2d');
 let doc=null,imgs=null,curPage=null,total=0,cur=1,nav=0,strokes={};
-let tool='pen',color='#e53935',mult=1,touchDraw=true;
+let tool='pen',shape='free',inkType='pen',color='#e53935',mult=1,touchDraw=true;   // tool：畫筆/螢光筆/橡皮擦/雷射/平移；shape：隨意線/直線/方形/圓形（搭配畫筆或螢光筆）
 let pw=0,ph=0;                 // 目前頁面原始尺寸
 let V={z:1,x:0,y:0};           // 檢視：放大倍率、頁面左上角在畫面上的位置（css px）
 let token=0,task=null,drawing=null,raf=0,settle=0,pf=0;
-const W0={pen:3,hl:16,er:22,line:3,rect:3,ell:3};
+const W0={pen:3,hl:16,er:22};
 // 畫布像素數量設上限（約 900 萬點），避免大螢幕 + 高 dpr 時畫布太大而變慢
 const dpr=()=>Math.max(1,Math.min(window.devicePixelRatio||1,Math.sqrt(9e6/((stage.clientWidth*stage.clientHeight)||1))));
 const SW=()=>stage.clientWidth,SH=()=>stage.clientHeight;
@@ -239,9 +246,19 @@ function redraw(){
   ictx.setTransform(1,0,0,1,0,0);ictx.clearRect(0,0,ink.width,ink.height);
   ictx.setTransform(d,0,0,d,0,0);
   for(const s of (strokes[cur]||[])){
-    if(s===drawing&&s.t!=='pen'&&s.t!=='er')continue;   // 正在畫的螢光筆／圖形在即時層，不重複畫
+    if(s===drawing&&!inc(s))continue;   // 正在畫的螢光筆／圖形在即時層，不重複畫
     drawStroke(s,ictx);
   }
+}
+const inc=s=>s.k==='free'&&s.t!=='hl';   // 隨意線的畫筆／橡皮擦：用「補畫新線段」的即時方式
+// 直線、方形、圓形在畫面上的折線座標（螢光筆平頭筆頭沿著這條折線掃過）
+function shapePts(s,X,Y){
+  const a=s.pts[0],b=s.pts[1],x0=X(a[0]),y0=Y(a[1]),x1=X(b[0]),y1=Y(b[1]);
+  if(s.k==='line')return[[x0,y0],[x1,y1]];
+  if(s.k==='rect')return[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.abs(x1-x0)/2,ry=Math.abs(y1-y0)/2,N=Math.min(240,Math.max(24,Math.ceil(Math.PI*(rx+ry)/8))),r=[];
+  for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;r.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)])}
+  return r;
 }
 const HL_NIB_W=1;   // 螢光筆筆頭「寬 ÷ 高」：1 = 正方形平頭；改小（例如 0.4）就是橫向較窄的斜口筆頭
 function hull(P){   // 凸包（Andrew monotone chain），方向固定，多個多邊形用 nonzero 填色時會正確聯集
@@ -256,7 +273,7 @@ function drawStroke(s,c){
   c.save();
   if(s.t==='hl'){   // 平頭：筆頭是固定方向的方形，頭尾都是平的，起筆抖動或轉彎也不會鋪色不全
     const hh=s.w*w/1000/2,hw=hh*HL_NIB_W,K=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]],path=new Path2D();
-    const sc=p.map(q=>[X(q[0]),Y(q[1])]);
+    const sc=s.k==='free'?p.map(q=>[X(q[0]),Y(q[1])]):shapePts(s,X,Y);
     for(let i=0;i<sc.length;i++){
       const A=sc[i],B=sc[Math.max(0,i-1)];
       const poly=hull(K.flatMap(k=>[[A[0]+k[0],A[1]+k[1]],[B[0]+k[0],B[1]+k[1]]]));
@@ -267,9 +284,9 @@ function drawStroke(s,c){
   c.lineCap=c.lineJoin='round';c.lineWidth=s.w*w/1000;c.strokeStyle=s.c;
   if(s.t==='er')c.globalCompositeOperation='destination-out';
   c.beginPath();
-  if(s.t==='line'){c.moveTo(X(p[0][0]),Y(p[0][1]));c.lineTo(X(p[1][0]),Y(p[1][1]))}
-  else if(s.t==='rect'){c.rect(X(p[0][0]),Y(p[0][1]),(p[1][0]-p[0][0])*w,(p[1][1]-p[0][1])*h)}
-  else if(s.t==='ell'){
+  if(s.k==='line'){c.moveTo(X(p[0][0]),Y(p[0][1]));c.lineTo(X(p[1][0]),Y(p[1][1]))}
+  else if(s.k==='rect'){c.rect(X(p[0][0]),Y(p[0][1]),(p[1][0]-p[0][0])*w,(p[1][1]-p[0][1])*h)}
+  else if(s.k==='ell'){
     const cx=(X(p[0][0])+X(p[1][0]))/2,cy=(Y(p[0][1])+Y(p[1][1]))/2;
     c.ellipse(cx,cy,Math.abs(p[1][0]-p[0][0])*w/2,Math.abs(p[1][1]-p[0][1])*h/2,0,0,Math.PI*2);
   }else{
@@ -300,19 +317,18 @@ function incDraw(s,final){
 }
 function clearLive(){vctx.setTransform(1,0,0,1,0,0);vctx.clearRect(0,0,live.width,live.height)}
 function paintLive(s){
-  if(s.t==='pen'||s.t==='er'){incDraw(s);return}
+  if(inc(s)){incDraw(s);return}
   const d=dpr();clearLive();vctx.setTransform(d,0,0,d,0,0);drawStroke(s,vctx);
 }
 const pt=e=>{const r=stage.getBoundingClientRect();return[(e.clientX-r.left-V.x)/cw(),(e.clientY-r.top-V.y)/ch()]};
-const isShape=t=>t==='line'||t==='rect'||t==='ell';
 
 function beginStroke(e){
-  const q=pt(e),s={t:tool,c:color,w:W0[tool]*mult,pts:isShape(tool)?[q,q.slice()]:[q],id:e.pointerId,t0:performance.now()};
+  const q=pt(e),k=tool==='er'?'free':shape,s={t:tool,k,c:color,w:W0[tool]*mult,pts:k==='free'?[q]:[q,q.slice()],id:e.pointerId,t0:performance.now()};
   (strokes[cur]=strokes[cur]||[]).push(s);drawing=s;paintLive(s);
 }
 function extendStroke(e){
   const s=drawing;
-  if(!isShape(s.t)){
+  if(s.k==='free'){
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
     for(const c of (evs.length?evs:[e])){
       const q=pt(c);
@@ -322,7 +338,7 @@ function extendStroke(e){
   }else{
     const q=pt(e),a=s.pts[0],w=cw(),h=ch();
     let dx=(q[0]-a[0])*w,dy=(q[1]-a[1])*h;const ax=Math.abs(dx),ay=Math.abs(dy);
-    if(s.t==='line'){if(ay<ax*.06)dy=0;else if(ax<ay*.06)dx=0}
+    if(s.k==='line'){if(ay<ax*.06)dy=0;else if(ax<ay*.06)dx=0}
     else if(e.shiftKey||Math.abs(ax-ay)<.1*Math.max(ax,ay)){
       const m=Math.max(ax,ay);dx=(dx<0?-1:1)*m;dy=(dy<0?-1:1)*m;
     }
@@ -332,8 +348,8 @@ function extendStroke(e){
 }
 function endStroke(){
   const s=drawing;drawing=null;if(!s)return;
-  if(s.t==='pen'||s.t==='er'){incDraw(s,true);return}
-  const tiny=isShape(s.t)&&Math.hypot((s.pts[1][0]-s.pts[0][0])*cw(),(s.pts[1][1]-s.pts[0][1])*ch())<4;
+  if(inc(s)){incDraw(s,true);return}
+  const tiny=s.k!=='free'&&Math.hypot((s.pts[1][0]-s.pts[0][0])*cw(),(s.pts[1][1]-s.pts[0][1])*ch())<4;
   if(tiny){const L=strokes[cur];L.splice(L.indexOf(s),1)}
   else{const d=dpr();ictx.setTransform(d,0,0,d,0,0);drawStroke(s,ictx)}   // 放開時把這一筆正式畫進筆跡層
   clearLive();
@@ -443,17 +459,24 @@ function ldraw(){
 
 /* ---------- 工具列 ---------- */
 function setTool(t){
-  tool=t;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  tool=t;if(t==='pen'||t==='hl')inkType=t;
+  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('#shapes').classList.toggle('dim',t!=='pen'&&t!=='hl');   // 橡皮擦、雷射、平移時，形狀選項變淡（不適用）
   ink.style.cursor=t==='pan'?'grab':t==='er'?'none':'crosshair';updateEcur();
+}
+function setShape(k){   // 形狀與畫筆類型各自獨立：選了形狀，就用目前選的畫筆或螢光筆來畫
+  shape=k;document.querySelectorAll('.shp').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
+  if(tool!=='pen'&&tool!=='hl')setTool(inkType);
 }
 const undo=()=>{(strokes[cur]||[]).pop();sched()};
 const clearPage=()=>{strokes[cur]=[];sched()};
 const toggleFull=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 const zoomBtn=f=>zoomAt(SW()/2,SH()/2,V.z*f);
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+document.querySelectorAll('.shp').forEach(b=>b.onclick=()=>setShape(b.dataset.s));
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{
   color=b.dataset.c;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b));
-  if(tool==='er'||tool==='pan')setTool('pen');
+  if(tool==='er'||tool==='pan')setTool(inkType);
 });
 $('#mult').onchange=e=>{mult=+e.target.value;updateEcur()};
 $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
@@ -474,7 +497,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='+'||k==='=')zoomBtn(1.4);
   else if(k==='-')zoomBtn(1/1.4);
   else if(k==='0')zoomAt(SW()/2,SH()/2,1);
-  else{const m={p:'pen',h:'hl',l:'line',r:'rect',o:'ell',e:'er',b:'laser',v:'pan'};if(m[K])setTool(m[K]);else if(K==='f')toggleFull()}
+  else{const m={p:'pen',h:'hl',e:'er',b:'laser',v:'pan'},sh={d:'free',l:'line',r:'rect',o:'ell'};if(m[K])setTool(m[K]);else if(sh[K])setShape(sh[K]);else if(K==='f')toggleFull()}
 });
 
 /* 全螢幕：工具列自動收起，右下角 ☰ 可叫回 */
@@ -498,7 +521,7 @@ const dz=$('#drop');
 window.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
 window.addEventListener('dragleave',()=>dz.classList.remove('over'));
 window.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFiles(e.dataTransfer.files)});
-setTool('pen');
+setTool('pen');setShape('free');
 </script>
 </body>
 </html>
