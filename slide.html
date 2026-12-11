@@ -16,6 +16,20 @@ body.fs #stage{bottom:0}
 #live,#laser{pointer-events:none}
 #shapes{display:flex;gap:4px;transition:opacity .15s}
 #shapes.dim{opacity:.45}
+#syncp{position:fixed;inset:0;z-index:10;background:#000a;display:flex;align-items:center;justify-content:center}
+#syncp .card{background:var(--bar);border:1px solid var(--line);border-radius:14px;padding:22px 26px;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px}
+#syncp h2{margin:0;font-size:18px}
+#syncp p{margin:0;color:#a9afbd;font-size:13px}
+#syncp hr{border:0;border-top:1px solid var(--line);width:100%;margin:2px 0}
+#syncp .row{display:flex;gap:8px;align-items:center}
+#syncp input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:20px;letter-spacing:4px;text-align:center;padding:0 10px;-webkit-user-select:text;user-select:text}
+#code{font-size:34px;letter-spacing:6px;font-variant-numeric:tabular-nums;color:var(--acc)}
+#net{position:fixed;left:14px;top:14px;z-index:6;display:flex;gap:10px;align-items:center;padding:6px 8px 6px 14px;border-radius:999px;background:var(--bar);border:1px solid var(--line);transition:opacity .3s}
+#net.dim{opacity:0;pointer-events:none}
+#net .btn{height:30px;min-width:0;font-size:13px}
+body.viewer #bar,body.viewer #fab{display:none}
+body.viewer #stage{bottom:0}
+body.viewer #ink{pointer-events:none}
 #ecur{position:absolute;z-index:2;pointer-events:none;border-radius:50%;border:2px solid #111;
   box-shadow:0 0 0 2px #fff,inset 0 0 0 1px #fff;transform:translate(-50%,-50%)}
 [hidden]{display:none!important}
@@ -99,6 +113,7 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </svg>
 <div id="stage">
@@ -106,6 +121,7 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
     <h1>上傳簡報，直接在上面寫字</h1>
     <p>拖曳 PDF 或圖片到這裡，或按下方按鈕選擇檔案。<br>PowerPoint 請先另存為 PDF。</p>
     <label class="btn primary" for="file">選擇檔案</label>
+    <p id="dropHint" hidden style="margin:16px 0 0;color:var(--acc)"></p>
   </div>
   <canvas id="base"></canvas>
   <canvas id="ink"></canvas>
@@ -154,11 +170,25 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
   <button class="btn txt" id="zl" title="回到完整頁面（0）">100%</button>
   <button class="btn" id="zin" title="放大（+）"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <button class="btn txt on" id="td" title="開啟：筆與手指都能寫字（雙指仍可縮放平移）。關閉：手指只能平移縮放">觸控寫字</button>
+  <button class="btn" id="syncBtn" title="同步到另一台裝置（平板書寫、電腦投影）"><svg class="ic" aria-hidden="true"><use href="#i-cast"/></svg></button>
   <button class="btn" id="full" title="全螢幕（F）"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
 </div>
 <button class="btn" id="fab" title="顯示工具列"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+<div id="syncp" hidden>
+  <div class="card">
+    <h2>同步到另一台裝置</h2>
+    <p>書寫端（例如平板）和投影端（例如電腦）都要先開啟<b>同一份</b> PDF。檔案不會上傳到任何地方，連線後只傳送翻頁、筆跡、雷射筆和縮放位置。</p>
+    <div class="row"><button class="btn primary" id="hostBtn" style="flex:1">這台是書寫端：開始同步</button></div>
+    <div id="hostInfo" hidden>連線代碼　<span id="code"></span><br><span id="hostSt" style="color:#a9afbd;font-size:13px"></span></div>
+    <hr>
+    <div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數代碼"><button class="btn primary" id="joinBtn">這台當投影端</button></div>
+    <button class="btn" id="syncClose">關閉</button>
+  </div>
+</div>
+<div id="net" hidden><span id="netTx"></span><button class="btn txt" id="netEnd">結束投影</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=s=>document.querySelector(s);
@@ -194,8 +224,10 @@ async function openFiles(list){
       imgs=await Promise.all(im.map(f=>createImageBitmap(f)));doc=null;total=imgs.length;
     }
   }catch(err){alert('檔案無法開啟：'+err.message);return}
-  strokes={};gen++;cache.clear();pend.clear();E=null;pw=0;
+  strokes={};gen++;cache.clear();pend.clear();E=null;pw=0;fileName=(pdf||files[0]).name;
   document.body.classList.add('has');load(1);
+  if(role==='host')tx({k:'hello',name:fileName,total});
+  if(role==='viewer'){$('#dropHint').hidden=true;tx({k:'need'})}
 }
 function pageBmp(n,low){
   if(cache.has(n)){const e=cache.get(n);cache.delete(n);cache.set(n,e);return Promise.resolve(e)}
@@ -237,10 +269,11 @@ async function load(n){
   }else{const b=imgs[n-1];pw=b.width;ph=b.height}
   token++;if(task){try{task.cancel()}catch(e){}task=null}
   cur=n;laser=[];lcur=null;V.z=1;clampV();paint();redraw();updateUI();
+  if(role==='host')tx({k:'p',n});
   if(doc)setTimeout(()=>{if(t===nav)prefetchAround(n,t)},60);
 }
 const go=n=>{if(total&&n>=1&&n<=total&&n!==cur)load(n)};
-let rf;function refit(){clearTimeout(rf);rf=setTimeout(()=>{if(!pw)return;gen++;cache.clear();pend.clear();load(cur)},150)}
+let rf;function refit(){clearTimeout(rf);rf=setTimeout(()=>{if(!pw)return;gen++;cache.clear();pend.clear();load(cur).then(()=>{if(role==='viewer'&&lastView)applyView(lastView)})},150)}
 
 /* ---------- 檢視（縮放、平移） ---------- */
 function clampV(){
@@ -264,6 +297,7 @@ function paint(){
   bctx.drawImage(doc?E.c:imgs[cur-1],V.x*d,V.y*d,cw()*d,ch()*d);
 }
 function applyLive(){        // 手勢進行中
+  txView();
   lastGesture=performance.now();cancelPrefetch();
   token++;if(task){try{task.cancel()}catch(e){}task=null}   // 停掉進行中的清晰重畫，讓畫面先跟手
   if(!pf)pf=requestAnimationFrame(()=>{pf=0;paint();redraw();updateUI();updateEcur()});
@@ -369,8 +403,9 @@ function paintLive(s){
 const pt=e=>{const r=stage.getBoundingClientRect();return[(e.clientX-r.left-V.x)/cw(),(e.clientY-r.top-V.y)/ch()]};
 
 function beginStroke(e){
-  const q=pt(e),k=tool==='er'?'free':shape,s={t:tool,k,c:color,w:W0[tool]*mult,pts:k==='free'?[q]:[q,q.slice()],id:e.pointerId,t0:performance.now()};
+  const q=pt(e),k=tool==='er'?'free':shape,s={t:tool,k,c:color,w:W0[tool]*mult,pts:k==='free'?[q]:[q,q.slice()],id:e.pointerId,t0:performance.now(),sid:++sidn};
   (strokes[cur]=strokes[cur]||[]).push(s);drawing=s;paintLive(s);
+  tx({k:'b',pg:cur,sid:s.sid,t:s.t,kd:s.k,c:s.c,w:s.w,pts:s.pts});s.sent=s.pts.length;
 }
 function extendStroke(e){
   const s=drawing;
@@ -391,17 +426,19 @@ function extendStroke(e){
     s.pts[1]=[a[0]+dx/w,a[1]+dy/h];
   }
   paintLive(s);
+  if(s.k==='free'){if(s.pts.length>s.sent){tx({k:'m',sid:s.sid,pts:s.pts.slice(s.sent)});s.sent=s.pts.length}}
+  else tx({k:'m',sid:s.sid,s1:s.pts[1]});
 }
 function endStroke(){
   const s=drawing;drawing=null;if(!s)return;
   if(inc(s)){incDraw(s,true);return}
   const tiny=s.k!=='free'&&Math.hypot((s.pts[1][0]-s.pts[0][0])*cw(),(s.pts[1][1]-s.pts[0][1])*ch())<4;
-  if(tiny){const L=strokes[cur];L.splice(L.indexOf(s),1)}
+  if(tiny){const L=strokes[cur];L.splice(L.indexOf(s),1);tx({k:'x',sid:s.sid})}
   else{const d=dpr();ictx.setTransform(d,0,0,d,0,0);drawStroke(s,ictx)}   // 放開時把這一筆正式畫進筆跡層
   clearLive();
 }
 function cancelStroke(){
-  if(!drawing)return;const L=strokes[cur];L.splice(L.indexOf(drawing),1);drawing=null;clearLive();sched();
+  if(!drawing)return;const L=strokes[cur];L.splice(L.indexOf(drawing),1);tx({k:'x',sid:drawing.sid});drawing=null;clearLive();sched();
 }
 
 /* ---------- 指標事件：筆／滑鼠寫字，手指平移縮放，雙指縮放 ---------- */
@@ -440,7 +477,7 @@ ink.addEventListener('pointermove',e=>{
 });
 const up=e=>{
   P.delete(e.pointerId);
-  for(const s of laser)if(s.id===e.pointerId&&!s.end)s.end=performance.now();
+  for(const s of laser)if(s.id===e.pointerId&&!s.end){s.end=performance.now();if(role==='host')tx({k:'Le'})}
   if(laser.length&&!lraf)lraf=requestAnimationFrame(ldraw);
   if(G&&(G.k==='pinch'?P.size<2:G.id===e.pointerId))G=null;
   if(drawing&&drawing.id===e.pointerId)endStroke();
@@ -467,15 +504,16 @@ ink.addEventListener('wheel',e=>{
 const LASER_COLOR='#ff1f1f',LASER_LIFE=1000,LASER_W=12;   // 固定：紅色光暈、1 秒淡出、粗細
 let laser=[],lcur=null,lraf=0;
 function lpush(e,fresh){
-  const r=stage.getBoundingClientRect(),now=performance.now();
+  const r=stage.getBoundingClientRect(),now=performance.now(),out=[];
   if(fresh||!lcur||lcur.end){lcur={pts:[],c:LASER_COLOR,id:e.pointerId,end:0};laser.push(lcur)}
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
   for(const c of (evs.length?evs:[e])){
     const x=c.clientX-r.left,y=c.clientY-r.top,l=lcur.pts[lcur.pts.length-1];
     if(l&&Math.hypot(x-l.x,y-l.y)<1.5)continue;
-    lcur.pts.push({x,y,t:now});
+    lcur.pts.push({x,y,t:now});out.push([(x-V.x)/cw(),(y-V.y)/ch()]);
   }
-  if(!lcur.pts.length)lcur.pts.push({x:e.clientX-r.left,y:e.clientY-r.top,t:now});
+  if(!lcur.pts.length){const x=e.clientX-r.left,y=e.clientY-r.top;lcur.pts.push({x,y,t:now});out.push([(x-V.x)/cw(),(y-V.y)/ch()])}
+  if(role==='host'&&out.length)tx({k:'L',f:fresh?1:0,pts:out});
   if(!lraf)lraf=requestAnimationFrame(ldraw);
 }
 function ldraw(){
@@ -514,8 +552,8 @@ function setShape(k){   // 形狀與畫筆類型各自獨立：選了形狀，�
   shape=k;document.querySelectorAll('.shp').forEach(b=>b.classList.toggle('on',b.dataset.s===k));
   if(tool!=='pen'&&tool!=='hl')setTool(inkType);
 }
-const undo=()=>{(strokes[cur]||[]).pop();sched()};
-const clearPage=()=>{strokes[cur]=[];sched()};
+const undo=()=>{(strokes[cur]||[]).pop();sched();tx({k:'u',pg:cur})};
+const clearPage=()=>{strokes[cur]=[];sched();tx({k:'c',pg:cur})};
 const toggleFull=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 const zoomBtn=f=>zoomAt(SW()/2,SH()/2,V.z*f);
 document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
@@ -533,8 +571,10 @@ $('#td').onclick=e=>{touchDraw=!touchDraw;e.currentTarget.classList.toggle('on',
 $('#file').onchange=e=>{openFiles(e.target.files);e.target.value=''};
 
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT')return;
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
   const k=e.key,K=k.toLowerCase();
+  if(!$('#syncp').hidden){if(k==='Escape')$('#syncp').hidden=true;return}
+  if(role==='viewer'){if(K==='f')toggleFull();return}   // 投影端只接收，不接受本機操作
   if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();go(cur+1)}
   else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1)}
   else if((e.ctrlKey||e.metaKey)&&K==='z'){e.preventDefault();undo()}
@@ -567,6 +607,111 @@ const dz=$('#drop');
 window.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
 window.addEventListener('dragleave',()=>dz.classList.remove('over'));
 window.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFiles(e.dataTransfer.files)});
+/* ---------- 同步：書寫端（平板）→ 投影端（電腦），WebRTC 點對點傳送「操作」，不傳影像 ---------- */
+let role='local',peer=null,conn=null,sidn=0,fileName='',lastView=null,tvT=0,tvO=0,joinCode='',nt=0;
+const rs=new Map();   // 投影端：書寫端的筆畫編號 → 筆畫物件
+const tx=m=>{if(conn&&conn.open){try{conn.send(m)}catch(e){}}};
+const viewInfo=()=>({z:V.z,u:(SW()/2-V.x)/cw(),v:(SH()/2-V.y)/ch()});   // 以「畫面中心對到頁面的哪個比例位置」描述縮放與移動，兩台螢幕比例不同也能對齊
+function txView(force){
+  if(role!=='host'||!conn||!pw)return;
+  const n=performance.now();
+  if(!force&&n-tvT<40){clearTimeout(tvO);tvO=setTimeout(()=>txView(true),45);return}
+  tvT=n;tx({k:'v',...viewInfo()});
+}
+function applyView(v){
+  lastView=v;if(!pw)return;
+  V.z=Math.max(1,Math.min(8,v.z));V.x=SW()/2-v.u*cw();V.y=SH()/2-v.v*ch();clampV();applyLive();
+}
+function sendState(){   // 連線（或重新連線）時，把目前所有筆跡、頁碼、縮放位置一次傳過去
+  const st={};
+  for(const pg in strokes)st[pg]=strokes[pg].map(x=>({t:x.t,k:x.k,c:x.c,w:x.w,pts:x.pts,sid:x.sid}));
+  tx({k:'state',cur,st,view:pw?viewInfo():null});
+}
+async function applyState(m){
+  strokes={};rs.clear();
+  for(const pg in m.st){strokes[pg]=m.st[pg];for(const x of strokes[pg])rs.set(x.sid,x)}
+  if(total){await load(m.cur);if(m.view)applyView(m.view)}
+}
+function laserAdd(pts,fresh){
+  const now=performance.now();
+  if(fresh||!lcur||lcur.end){lcur={pts:[],c:LASER_COLOR,id:-1,end:0};laser.push(lcur)}
+  for(const q of pts)lcur.pts.push({x:V.x+q[0]*cw(),y:V.y+q[1]*ch(),t:now});
+  if(!lraf)lraf=requestAnimationFrame(ldraw);
+}
+function setNet(t,sticky){
+  const el=$('#net');$('#netTx').textContent=t;el.hidden=false;el.classList.remove('dim');
+  clearTimeout(nt);if(!sticky)nt=setTimeout(()=>el.classList.add('dim'),3000);
+}
+function onMsg(m){
+  if(!m||!m.k)return;
+  if(m.k==='need'){if(role==='host')sendState();return}
+  if(role!=='viewer')return;
+  switch(m.k){
+    case 'hello':
+      if(!total){const h=$('#dropHint');h.textContent=m.total?'書寫端正在使用「'+m.name+'」（共 '+m.total+' 頁），請在這台開啟同一份檔案':'書寫端還沒有開啟檔案，請先在書寫端開啟，再在這台開啟同一份檔案';h.hidden=false}
+      else if(m.total!==total)setNet('頁數不一致：書寫端 '+m.total+' 頁，這台 '+total+' 頁，請確認開的是同一份檔案',true);
+      break;
+    case 'state':applyState(m);break;
+    case 'p':if(total)load(m.n);break;
+    case 'v':applyView(m);break;
+    case 'b':{const x={t:m.t,k:m.kd,c:m.c,w:m.w,pts:m.pts,sid:m.sid};(strokes[m.pg]=strokes[m.pg]||[]).push(x);rs.set(m.sid,x);sched();break}
+    case 'm':{const x=rs.get(m.sid);if(x){if(m.pts)for(const q of m.pts)x.pts.push(q);if(m.s1)x.pts[1]=m.s1;sched()}break}
+    case 'x':{const x=rs.get(m.sid);if(x){for(const pg in strokes){const i=strokes[pg].indexOf(x);if(i>=0)strokes[pg].splice(i,1)}rs.delete(m.sid);sched()}break}
+    case 'u':(strokes[m.pg]||[]).pop();sched();break;
+    case 'c':strokes[m.pg]=[];sched();break;
+    case 'L':laserAdd(m.pts,m.f);break;
+    case 'Le':if(lcur&&!lcur.end){lcur.end=performance.now();if(!lraf)lraf=requestAnimationFrame(ldraw)}break;
+  }
+}
+const hostSt=t=>{$('#hostSt').textContent=t};
+function closeNet(){
+  if(conn){try{conn.close()}catch(e){}conn=null}
+  if(peer){try{peer.destroy()}catch(e){}peer=null}
+}
+function wire(c){
+  c.on('open',()=>{
+    if(role==='host'){hostSt('投影端已連線');tx({k:'hello',name:fileName,total});sendState()}
+    else{setNet('已連線',false);if(total)tx({k:'need'})}
+  });
+  c.on('data',onMsg);
+  c.on('close',()=>{
+    if(conn!==c)return;
+    if(role==='host')hostSt('投影端已中斷，等待重新連線…');
+    else{setNet('連線中斷，重新連線中…',true);setTimeout(connectHost,3000)}
+  });
+}
+function startHost(){
+  if(typeof Peer==='undefined'){$('#hostInfo').hidden=false;hostSt('無法載入連線元件，請確認網路後重新整理頁面');return}
+  closeNet();role='host';
+  const code=String(Math.floor(100000+Math.random()*900000));
+  peer=new Peer('pnt-'+code);
+  peer.on('open',()=>{$('#code').textContent=code;$('#hostInfo').hidden=false;hostSt('等待投影端連線…')});
+  peer.on('connection',c=>{if(conn&&conn.open){try{conn.close()}catch(e){}}conn=c;wire(c)});
+  peer.on('error',err=>{if(err.type==='unavailable-id'){startHost();return}$('#hostInfo').hidden=false;hostSt('連線服務發生問題（'+err.type+'），請稍後再試')});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+function connectHost(){
+  if(role!=='viewer'||!peer||peer.destroyed)return;
+  conn=peer.connect('pnt-'+joinCode,{reliable:true});wire(conn);
+}
+function startViewer(code){
+  if(!/^\d{6}$/.test(code)){alert('請輸入 6 位數代碼');return}
+  if(typeof Peer==='undefined'){alert('無法載入連線元件，請確認網路後重新整理頁面');return}
+  closeNet();role='viewer';joinCode=code;
+  document.body.classList.add('viewer');$('#syncp').hidden=true;setNet('連線中…',true);
+  peer=new Peer();
+  peer.on('open',connectHost);
+  peer.on('error',err=>{setNet(err.type==='peer-unavailable'?'找不到這組代碼，請確認書寫端已開始同步；3 秒後重試…':'連線失敗（'+err.type+'）',true);if(err.type==='peer-unavailable')setTimeout(connectHost,3000)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+$('#syncBtn').onclick=()=>{$('#syncp').hidden=false};
+$('#syncClose').onclick=()=>{$('#syncp').hidden=true};
+$('#hostBtn').onclick=startHost;
+$('#joinBtn').onclick=()=>startViewer($('#joinCode').value.trim());
+$('#netEnd').onclick=()=>location.reload();
+document.addEventListener('dblclick',()=>{if(role==='viewer')toggleFull()});
+document.addEventListener('pointermove',e=>{if(role==='viewer'&&e.clientX<260&&e.clientY<90&&!$('#net').hidden)setNet($('#netTx').textContent,false)});
+
 setTool('pen');setShape('free');
 </script>
 </body>
