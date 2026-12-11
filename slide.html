@@ -177,11 +177,11 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
 <div id="syncp" hidden>
   <div class="card">
     <h2>同步到另一台裝置</h2>
-    <p>書寫端（例如平板）和投影端（例如電腦）都要先開啟<b>同一份</b> PDF。檔案不會上傳到任何地方，連線後只傳送翻頁、筆跡、雷射筆和縮放位置。</p>
+    <p>書寫端（例如平板）和投影端（例如電腦）都要先開啟<b>同一份</b> PDF。檔案不會上傳到任何地方，連線後只傳送翻頁、筆跡、雷射筆和縮放位置。優先直接連線；連不上時自動改走免費公用中繼服務。</p>
     <div class="row"><button class="btn primary" id="hostBtn" style="flex:1">這台是書寫端：開始同步</button></div>
-    <div id="hostInfo" hidden>連線代碼　<span id="code"></span><br><span id="hostSt" style="color:#a9afbd;font-size:13px"></span></div>
+    <div id="hostInfo" hidden>連線代碼　<span id="code"></span><br><span id="hostSt" style="color:#a9afbd;font-size:13px;white-space:pre-line"></span></div>
     <hr>
-    <div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數代碼"><button class="btn primary" id="joinBtn">這台當投影端</button></div>
+    <div class="row"><input id="joinCode" inputmode="numeric" maxlength="8" placeholder="輸入 8 位數代碼"><button class="btn primary" id="joinBtn">這台當投影端</button></div>
     <button class="btn" id="syncClose">關閉</button>
   </div>
 </div>
@@ -189,6 +189,7 @@ select{height:40px;background:var(--bar);color:var(--fg);border:1px solid var(--
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=s=>document.querySelector(s);
@@ -644,6 +645,7 @@ function setNet(t,sticky){
 }
 function onMsg(m){
   if(!m||!m.k)return;
+  if(role==='viewer'&&!gotMsg){gotMsg=true;clearInterval(jT);clearTimeout(fbT);setNet(viaRelay?'已連線（中繼）':'已連線',false)}
   if(m.k==='need'){if(role==='host')sendState();return}
   if(role!=='viewer')return;
   switch(m.k){
@@ -663,45 +665,120 @@ function onMsg(m){
     case 'Le':if(lcur&&!lcur.end){lcur.end=performance.now();if(!lraf)lraf=requestAnimationFrame(ldraw)}break;
   }
 }
-const hostSt=t=>{$('#hostSt').textContent=t};
+// ---- 連線：先試點對點（PeerJS），連不上再自動改走免費公用 MQTT 中繼（WebSocket）----
+const RELAY_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let viaRelay=false,gotMsg=false,fbT=0,jT=0,hostMq=null,vMq=null,hs={p2p:'',relay:'',link:''},vs={p2p:'無回應'};
+class RelayConn{   // 介面和 PeerJS 連線一樣（on / send / close / open），其餘程式不用分辨走哪條路
+  constructor(c,sendT,recvT){
+    this.c=c;this.sendT=sendT;this.h={};this.open=true;this.q=[];this.tm=0;
+    this.mh=(t,buf)=>{if(t!==recvT)return;let a;try{a=JSON.parse(buf.toString())}catch(e){return}for(const m of a)if(this.h.data)this.h.data(m)};
+    c.on('message',this.mh);
+  }
+  on(e,f){this.h[e]=f}
+  send(m){this.q.push(JSON.stringify(m));if(!this.tm)this.tm=setTimeout(()=>{this.tm=0;const a=this.q;this.q=[];try{this.c.publish(this.sendT,'['+a.join(',')+']')}catch(e){}},30)}   // 當下就轉成文字（避免排隊時筆跡又被改到），30ms 合併一次再送，避免訊息太多被公用服務限流
+  close(){this.open=false;try{this.c.off('message',this.mh)}catch(e){}}
+}
+function mqttConnect(ok,fail){
+  if(typeof mqtt==='undefined'){fail('中繼元件未載入');return}
+  let i=0;
+  const next=()=>{
+    if(i>=RELAY_URLS.length){fail('連不上');return}
+    const c=mqtt.connect(RELAY_URLS[i++],{clientId:'pnt'+Math.random().toString(16).slice(2,10),connectTimeout:6000,reconnectPeriod:2000});
+    let done=false;
+    const bad=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}next()};
+    c.on('error',()=>{});
+    c.once('connect',()=>{if(done)return;done=true;ok(c)});
+    c.once('error',bad);c.once('close',bad);
+  };
+  next();
+}
+const hostRender=()=>{$('#hostSt').textContent=(hs.link||'等待投影端連線…')+'\n直接連線服務：'+(hs.p2p||'連線中…')+'\n中繼服務：'+(hs.relay||'連線中…')};
 function closeNet(){
+  clearTimeout(fbT);clearInterval(jT);
   if(conn){try{conn.close()}catch(e){}conn=null}
   if(peer){try{peer.destroy()}catch(e){}peer=null}
+  if(hostMq){try{hostMq.end(true)}catch(e){}hostMq=null}
+  if(vMq){try{vMq.end(true)}catch(e){}vMq=null}
 }
 function wire(c){
   c.on('open',()=>{
-    if(role==='host'){hostSt('投影端已連線');tx({k:'hello',name:fileName,total});sendState()}
-    else{setNet('已連線',false);if(total)tx({k:'need'})}
+    const rel=c instanceof RelayConn;
+    if(role==='host'){hs.link='投影端已連線（'+(rel?'中繼':'直接連線')+'）';hostRender();tx({k:'hello',name:fileName,total});sendState()}
+    else{
+      if(viaRelay&&!rel){try{c.close()}catch(e){}return}   // 已經改走中繼，就不要再用遲到的直接連線
+      gotMsg=true;clearTimeout(fbT);setNet('已連線',false);if(total)tx({k:'need'});
+    }
   });
   c.on('data',onMsg);
   c.on('close',()=>{
     if(conn!==c)return;
-    if(role==='host')hostSt('投影端已中斷，等待重新連線…');
-    else{setNet('連線中斷，重新連線中…',true);setTimeout(connectHost,3000)}
+    if(role==='host'){hs.link='投影端已中斷，等待重新連線…';hostRender()}
+    else if(!viaRelay){setNet('連線中斷，重新連線中…',true);setTimeout(connectHost,3000)}
   });
 }
 function startHost(){
-  if(typeof Peer==='undefined'){$('#hostInfo').hidden=false;hostSt('無法載入連線元件，請確認網路後重新整理頁面');return}
-  closeNet();role='host';
-  const code=String(Math.floor(100000+Math.random()*900000));
-  peer=new Peer('pnt-'+code);
-  peer.on('open',()=>{$('#code').textContent=code;$('#hostInfo').hidden=false;hostSt('等待投影端連線…')});
-  peer.on('connection',c=>{if(conn&&conn.open){try{conn.close()}catch(e){}}conn=c;wire(c)});
-  peer.on('error',err=>{if(err.type==='unavailable-id'){startHost();return}$('#hostInfo').hidden=false;hostSt('連線服務發生問題（'+err.type+'），請稍後再試')});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  closeNet();role='host';hs={p2p:'連線中…',relay:'連線中…',link:''};
+  const code=String(Math.floor(1e7+Math.random()*9e7));   // 8 位數代碼
+  $('#hostInfo').hidden=false;$('#code').textContent=code;hostRender();
+  if(typeof Peer==='undefined')hs.p2p='元件未載入';
+  else{
+    peer=new Peer('pnt-'+code);
+    peer.on('open',()=>{hs.p2p='就緒';hostRender()});
+    peer.on('connection',c=>{
+      if(conn&&conn.open&&conn instanceof RelayConn){try{c.close()}catch(e){}return}   // 已經在用中繼就維持
+      if(conn&&conn.open){try{conn.close()}catch(e){}}
+      conn=c;wire(c);
+    });
+    peer.on('error',err=>{if(err.type==='unavailable-id'){startHost();return}hs.p2p='失敗（'+err.type+'）';hostRender()});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  }
+  hostRelay(code);
+  hostRender();
+}
+function hostRelay(code){
+  const base='pnt-annot/v1/'+code;
+  mqttConnect(c=>{
+    hostMq=c;
+    c.subscribe([base+'/join',base+'/v2h'],err=>{hs.relay=err?'訂閱失敗':'就緒';hostRender()});
+    c.on('message',t=>{
+      if(t!==base+'/join')return;
+      if(conn&&conn.open&&!(conn instanceof RelayConn))return;                       // 已有直接連線，不需要中繼
+      if(conn instanceof RelayConn&&conn.open){tx({k:'hello',name:fileName,total});sendState();return}   // 投影端重複通知，重送一次目前狀態
+      conn=new RelayConn(c,base+'/h2v',base+'/v2h');wire(conn);conn.h.open();
+    });
+  },why=>{hs.relay='失敗（'+why+'）';hostRender()});
 }
 function connectHost(){
-  if(role!=='viewer'||!peer||peer.destroyed)return;
+  if(role!=='viewer'||!peer||peer.destroyed||viaRelay)return;
   conn=peer.connect('pnt-'+joinCode,{reliable:true});wire(conn);
 }
+function viewerRelay(){
+  if(viaRelay||role!=='viewer')return;
+  viaRelay=true;clearTimeout(fbT);
+  if(conn&&!conn.open){try{conn.close()}catch(e){}}
+  setNet('直接連線失敗，改用中繼連線…',true);
+  const base='pnt-annot/v1/'+joinCode;
+  mqttConnect(c=>{
+    vMq=c;
+    c.subscribe(base+'/h2v',err=>{
+      if(err){setNet('中繼訂閱失敗，請稍後再試',true);return}
+      const rc=new RelayConn(c,base+'/v2h',base+'/h2v');conn=rc;wire(rc);
+      setNet('已連到中繼，等待書寫端回應…',true);
+      const join=()=>{if(!gotMsg)c.publish(base+'/join','1')};
+      join();clearInterval(jT);jT=setInterval(join,3000);
+      fbT=setTimeout(()=>{if(!gotMsg)setNet('找不到書寫端：請確認書寫端已按「開始同步」，且代碼輸入正確',true)},8000);
+    });
+  },why=>setNet('連線失敗：直接連線（'+vs.p2p+'）與中繼（'+why+'）都連不上。多半是網路擋住了，可換成同一個 Wi-Fi 或手機熱點再試',true));
+}
 function startViewer(code){
-  if(!/^\d{6}$/.test(code)){alert('請輸入 6 位數代碼');return}
-  if(typeof Peer==='undefined'){alert('無法載入連線元件，請確認網路後重新整理頁面');return}
-  closeNet();role='viewer';joinCode=code;
-  document.body.classList.add('viewer');$('#syncp').hidden=true;setNet('連線中…',true);
+  if(!/^\d{8}$/.test(code)){alert('請輸入 8 位數代碼');return}
+  closeNet();role='viewer';joinCode=code;viaRelay=false;gotMsg=false;vs={p2p:'無回應'};
+  document.body.classList.add('viewer');$('#syncp').hidden=true;setNet('連線中…（先嘗試直接連線）',true);
+  fbT=setTimeout(viewerRelay,5000);
+  if(typeof Peer==='undefined'){vs.p2p='元件未載入';viewerRelay();return}
   peer=new Peer();
-  peer.on('open',connectHost);
-  peer.on('error',err=>{setNet(err.type==='peer-unavailable'?'找不到這組代碼，請確認書寫端已開始同步；3 秒後重試…':'連線失敗（'+err.type+'）',true);if(err.type==='peer-unavailable')setTimeout(connectHost,3000)});
+  peer.on('open',()=>{vs.p2p='服務正常，但無法建立直接連線';connectHost()});
+  peer.on('error',err=>{vs.p2p='錯誤（'+err.type+'）';viewerRelay()});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
 }
 $('#syncBtn').onclick=()=>{$('#syncp').hidden=false};
