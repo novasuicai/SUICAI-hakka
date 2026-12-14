@@ -141,11 +141,14 @@
             gap: 8px;
         }
 
-        /* 作用域限制在 .section 內，絕不干擾 header 的置中文字 */
         .section > p {
             color: var(--text-primary);
             margin-bottom: 15px;
             text-align: justify;
+        }
+
+        .section > p:last-child {
+            margin-bottom: 0;
         }
 
         /* =========================================
@@ -220,6 +223,7 @@
             color: var(--accent-gold);
             border-radius: 4px;
             margin-right: 6px;
+            margin-top: 4px;
         }
 
         /* =========================================
@@ -241,25 +245,24 @@
             <div class="avatar">🍵</div>
             <!-- 個人網站名稱 -->
             <h1>水彩老師客語數位教學研究站</h1>
-            <p class="tagline">客語文化推廣 / 數位學習開發 / 語音拼音研究</p>
+            <p class="tagline">客語文化推廣 / 數位學習開發 / 課堂互動工具</p>
             <p class="motto">「路毋行毋平，人毋學毋成。」</p>
             
             <div class="links">
                 <!-- 連結按鈕 -->
                 <a href="./hakka-write.html" target="_blank">客語生字簿產生器</a>
                 <a href="./hakka-pinim.html" target="_blank">客語拼音對照器</a>
-                <a href="./slide.html" target="_blank">電子書寫畫</a>
-                
+                <a href="./slide.html" target="_blank">簡報批註工具</a>
             </div>
         </header>
 
         <section class="section">
             <h2>🌱 關於我 (About Me)</h2>
             <p>
-                大家好！我致力於客家語言文化的傳承與數位化教學工具研發。專注於客語四縣腔與海陸腔教材編撰、拼音標準化輔助工具製作，以及適合各級學校與自學者的字帖生成系統。
+                大家好！我致力於客家語言文化的傳承與數位化教學工具研發。專注於客語四縣腔與海陸腔拼音對照排版、A4 橫式生字習字簿生成系統，以及適合實體與線上課堂使用的簡報即時批註工具。
             </p>
             <p>
-                希望透過現代網頁技術與簡潔的介面設計，降低母語教學的備課門檻，讓更多學子與愛好者能輕鬆寫出標準的客語漢字與拼音。
+                希望透過免安裝、打開瀏覽器即可使用的網頁技術與簡潔介面，降低母語教學的備課與排版門檻，讓教師備課更省力，也讓學子與自學者能輕鬆練寫標準的客語漢字與拼音。
             </p>
         </section>
 
@@ -267,8 +270,9 @@
             <h2>🛠️ 專長領域 (Expertise)</h2>
             <div class="skills">
                 <span class="skill-tag">臺灣客語四縣腔 / 海陸腔</span>
-                <span class="skill-tag">AI協同教學</span>
                 <span class="skill-tag">客語生字簿 / 學習單設計</span>
+                <span class="skill-tag">多腔調拼音排版工具</span>
+                <span class="skill-tag">課堂簡報數位互動</span>
             </div>
         </section>
 
@@ -277,26 +281,32 @@
             
             <div class="project">
                 <h3>
-                    <a href="./hakka-write.html" target="_blank">📖 客語橫式生字練習簿產生器</a>
+                    <a href="./hakka-write.html" target="_blank">📖 臺灣客家語文生字簿產生器 (A4 橫式)</a>
                 </h3>
-                <p>專為臺灣客語教學設計的 A4 橫式字帖工具。支援客語漢字搭配四線格聲調拼音、詞彙循環練習、首字示範及整頁直接列印輸出。</p>
-                <span class="project-tag">HTML5 Canvas / CSS Print</span>
-                <span class="project-tag">本土語言工具</span>
+                <p>專為臺灣客語教學設計的 A4 橫式字帖工具。提供三欄式漢字與拼音自動對齊、詞語循環書寫、首字示範描紅等五種練習模式，支援米字格、田字格、九宮格與四線三格拼音格，並內建臺灣楷體、芫荽體與辰宇落雁體，可即時預覽並一鍵列印或輸出 PDF。</p>
+                <span class="project-tag">SVG 格線引擎 / CSS Print</span>
+                <span class="project-tag">多字體支援</span>
+                <span class="project-tag">本土語言教學</span>
             </div>
 
             <div class="project">
-                <h3>🗂️ 國中小課表與教學清單整理工具</h3>
-                <p>將排課系統匯出的混雜課表進行自動清理、教師姓名萃取與矩陣轉置的自動化工具。</p>
-                <span class="project-tag">行政減負</span>
-                <span class="project-tag">資料處理</span>
+                <h3>
+                    <a href="./hakka-pinim.html" target="_blank">🔤 客語拼音對照器（四縣・漢字・海陸）</a>
+                </h3>
+                <p>專為雙腔調教學與教材編撰設計的三行逐字對齊工具。可將「四縣腔拼音、客語漢字、海陸腔拼音」自動對齊排版，自動略過標點符號，並支援保留格式複製（可直接貼入 Word 與簡報不跑版）、全螢幕教學展示與高解析白底 PNG 圖片匯出。</p>
+                <span class="project-tag">四縣 / 海陸雙腔對照</span>
+                <span class="project-tag">一鍵貼上 Word</span>
+                <span class="project-tag">PNG 圖片匯出</span>
             </div>
-        </section>
 
-        <section class="section">
-            <h2>📝 教學隨筆與筆記 (Articles & Notes)</h2>
             <div class="project">
-                <h3>如何利用 GitHub Pages 免費架設班級專屬母語學習網</h3>
-                <p>簡單 3 步驟將 HTML 教材發布至網路，讓學生在家也能自主列印練習單。</p>
+                <h3>
+                    <a href="./slide.html" target="_blank">🖊️ 簡報批註工具（免安裝網頁電子白板）</a>
+                </h3>
+                <p>開啟瀏覽器即可在簡報上直接書寫的教學輔助工具。支援拖曳載入 PDF 或多張圖片，提供畫筆、平頭螢光筆、直線／方形／圓形幾何輔助、橡皮擦、會自動淡出的雷射筆，以及雙指縮放平移與手掌防誤觸保護，完美支援觸控螢幕與手寫筆。</p>
+                <span class="project-tag">PDF.js / HTML5 Canvas</span>
+                <span class="project-tag">觸控與手寫筆優化</span>
+                <span class="project-tag">課堂互動</span>
             </div>
         </section>
 
