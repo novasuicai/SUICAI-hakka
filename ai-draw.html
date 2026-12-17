@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 繪圖提示詞寫作指南：控制光線、構圖與色彩的入門心法</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自訂過渡與動畫效果 */
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 3D 舞台與視角模擬 CSS */
+    .perspective-stage {
+      perspective: 900px;
+      overflow: hidden;
+    }
+
+    .camera-rig {
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+      transform-style: preserve-3d;
+    }
+
+    /* 光線遮罩過渡 */
+    .lighting-overlay {
+      transition: all 0.55s ease;
+      pointer-events: none;
+    }
+
+    .subject-shadow {
+      transition: all 0.55s ease;
+    }
+
+    /* Accordion 展開動畫 */
+    .accordion-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, opacity 0.35s ease;
+      opacity: 0;
+    }
+
+    .accordion-item.open .accordion-body {
+      max-height: 500px;
+      opacity: 1;
+    }
+
+    .accordion-item.open .accordion-chevron {
+      transform: rotate(180deg);
+    }
+
+    .accordion-chevron {
+      transition: transform 0.25s ease;
+    }
+
+    /* Toast 提示訊息 */
+    #toast {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+
+    /* 色彩模擬標籤 */
+    .color-palette-bar {
+      transition: all 0.45s ease;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- 複製成功 Toast 訊息盒 (不使用 alert) -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-16 opacity-0 z-50 pointer-events-none bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+    </svg>
+    <span id="toast-msg">已複製到剪貼簿！</span>
+  </div>
+
+  <!-- 頂部導覽列與首頁總覽 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0 mt-0.5">
+            <!-- AI 畫筆 / 視覺圖標 SVG -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+              AI 繪圖提示詞寫作指南：<span class="text-indigo-600">控制光線、構圖與色彩的入門心法</span>
+            </h1>
+            <p class="text-sm text-slate-600 mt-1">
+              撰寫 AI 繪圖提示詞並非唸誦咒語，而是創作者與 AI 模型之間進行精準視覺溝通的專業語言。
+            </p>
+          </div>
+        </div>
+        <div class="hidden lg:flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+            <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+            互動式學習網站
+          </span>
+        </div>
+      </div>
+
+      <!-- 頁籤式導覽列 (Tabs) -->
+      <nav class="flex gap-2 overflow-x-auto mt-4 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0" aria-label="學習單元導覽">
+        <button data-tab="tab1" class="tab-btn active whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-sm shadow-indigo-200">
+          <span class="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center text-xs">1</span>
+          提示詞拆解與互動建構器
+        </button>
+        <button data-tab="tab2" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+          <span class="w-5 h-5 rounded-md bg-slate-300/60 flex items-center justify-center text-xs">2</span>
+          四大核心控制實驗室
+        </button>
+        <button data-tab="tab3" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+          <span class="w-5 h-5 rounded-md bg-slate-300/60 flex items-center justify-center text-xs">3</span>
+          對話式修圖與翻車補救診所
+        </button>
+        <button data-tab="tab4" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900">
+          <span class="w-5 h-5 rounded-md bg-slate-300/60 flex items-center justify-center text-xs">4</span>
+          實戰範例與生圖前檢查表
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- 單元一：結構化提示詞互動建構器 (5大步驟)                            -->
+    <!-- =================================================================== -->
+    <section id="tab1" class="tab-content active space-y-6">
+      <!-- 概念導讀卡片 -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row gap-6 items-start">
+          <div class="flex-1 space-y-3">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+              核心觀念
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">為什麼提示詞品質決定生圖成果？</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              先進 AI 模型在動筆渲染前，會先對文字指令進行<strong>語義推理與空間規劃</strong>。例如 <span class="font-semibold text-slate-800">GPT Image 2.0</span> 會主動規劃構圖、處理空間關係與文字位置；<span class="font-semibold text-slate-800">Nano Banana Pro</span> 則能精準模擬物理材質光影並維持多圖主體一致性。只要清楚告訴 AI 畫面中「有什麼」、「在哪裡」及「如何呈現」，就能徹底告別盲目抽卡。
+            </p>
+          </div>
+          <!-- 模糊 vs 精準 快速對比小卡 -->
+          <div class="grid sm:grid-cols-2 gap-3 w-full lg:w-auto lg:min-w-[420px]">
+            <div class="rounded-xl p-4 bg-rose-50/70 border border-rose-200/80">
+              <div class="flex items-center gap-1.5 text-rose-700 font-bold text-xs mb-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                模糊指令（無效堆疊）
+              </div>
+              <p class="text-xs text-rose-900/80 italic">「畫一張漂亮的圖、8K、神作、超高品質」</p>
+              <p class="text-[11px] text-rose-700/80 mt-2">→ 缺乏視覺資訊，模型只會調用預設平均風格與平視中距離填充。</p>
+            </div>
+            <div class="rounded-xl p-4 bg-emerald-50/70 border border-emerald-200/80">
+              <div class="flex items-center gap-1.5 text-emerald-700 font-bold text-xs mb-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                精準指令（結構化溝通）
+              </div>
+              <p class="text-xs text-emerald-900/80">「橫式 16:9，上班族整理資料，右側三分之一構圖，左側窗光，不要文字」</p>
+              <p class="text-[11px] text-emerald-700/80 mt-2">→ 具備明確用途、空間關係、光源方向與限制條件。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 互動建構器：左表單右即時預覽 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左側：五大步驟互動表單 -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">五大步驟組裝你的 Prompt</h3>
+            <button id="reset-builder" class="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors">
+              重設表單
+            </button>
+          </div>
+
+          <!-- 步驟 1: 用途與尺寸 -->
+          <div class="space-y-2.5">
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs">1</span>
+              用途與尺寸
+            </label>
+            <select id="b-purpose" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+              <option value="AI 工具教學文章首圖，橫式 16:9。">網站文章首圖（橫式 16:9）</option>
+              <option value="極簡風格商品概念圖，輸出方形 1:1。">商品概念圖（方形 1:1）</option>
+              <option value="社群媒體直式貼文配圖，比例 3:4。">社群貼文配圖（直式 3:4）</option>
+              <option value="簡報背景底圖，橫式 16:9，風格沉穩專業。">簡報背景底圖（橫式 16:9）</option>
+            </select>
+          </div>
+
+          <!-- 步驟 2: 主體與動作 -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-xs">2</span>
+                主體與動作
+              </label>
+              <div class="flex gap-1.5">
+                <button type="button" class="quick-subject text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 transition-colors" data-val="一位台灣上班族在桌面整理研究資料，畫面中有筆記、文件與抽象 AI 連結線。">套用：上班族</button>
+                <button type="button" class="quick-subject text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-sky-100 hover:text-sky-700 transition-colors" data-val="一款霧面白色保溫杯，靜止放置於淺灰色平台中央，旁有一片綠色葉子作為比例參考。">套用：保溫杯</button>
+              </div>
+            </div>
+            <textarea id="b-subject" rows="2" placeholder="例如：一位年輕設計師在咖啡廳使用平板繪圖，專注微笑..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-none">一位台灣上班族在桌面整理研究資料，畫面中有筆記、文件與抽象 AI 連結線。</textarea>
+          </div>
+
+          <!-- 步驟 3: 場景、構圖與光線 -->
+          <div class="space-y-3">
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">3</span>
+              場景、構圖與光線（可複選標籤）
+            </label>
+            <div class="space-y-2">
+              <p class="text-xs font-medium text-slate-500">光線與色溫：</p>
+              <div class="flex flex-wrap gap-2" id="b-light-tags">
+                <button type="button" data-val="自然窗光從左側照入，清楚呈現層次與自然陰影" class="tag-pill active px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-amber-100 border-amber-400 text-amber-900">左側窗光</button>
+                <button type="button" data-val="傍晚暖光灑落，營造柔和溫馨氛圍" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-amber-300">傍晚暖光</button>
+                <button type="button" data-val="光源來自右後方柔光，平台呈現淡雅陰影" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-amber-300">右後方柔光</button>
+                <button type="button" data-val="陰天柔和光線，減少生硬陰影對比" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-amber-300">陰天柔光</button>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <p class="text-xs font-medium text-slate-500">視角與留白構圖：</p>
+              <div class="flex flex-wrap gap-2" id="b-comp-tags">
+                <button type="button" data-val="人物位於右側三分之一，左側保留乾淨留白供標題使用" class="tag-pill active px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-emerald-100 border-emerald-400 text-emerald-900">右側三分之一＋左留白</button>
+                <button type="button" data-val="採用 45 度俯視視角" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-emerald-300">45度俯視</button>
+                <button type="button" data-val="近距離面部特寫，展現細膩神情" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-emerald-300">近距離特寫</button>
+                <button type="button" data-val="兒童視線高度的仰視角度，增加空間張力" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-emerald-300">仰視張力</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 步驟 4: 限制與排除條件 -->
+          <div class="space-y-2.5">
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs">4</span>
+              限制與排除條件
+            </label>
+            <div class="flex flex-wrap gap-2" id="b-limit-tags">
+              <button type="button" data-val="不要文字" class="tag-pill active px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-rose-100 border-rose-400 text-rose-900">不要文字</button>
+              <button type="button" data-val="不要品牌標誌" class="tag-pill active px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-rose-100 border-rose-400 text-rose-900">不要品牌標誌</button>
+              <button type="button" data-val="不要浮水印" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-rose-300">不要浮水印</button>
+              <button type="button" data-val="排除多餘手指" class="tag-pill active px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-rose-100 border-rose-400 text-rose-900">排除多餘手指</button>
+              <button type="button" data-val="去除所有桌面雜物" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-rose-300">去除雜物</button>
+              <button type="button" data-val="色彩限制在霧面白色與淺灰色" class="tag-pill px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:border-rose-300">限制雙色調</button>
+            </div>
+          </div>
+
+          <!-- 步驟 5: 單次單一修改提醒 -->
+          <div class="rounded-xl p-4 bg-indigo-50/70 border border-indigo-100 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">5</span>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <label class="text-sm font-bold text-indigo-950 cursor-pointer flex items-center gap-2">
+                  <input type="checkbox" id="b-single-edit" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-indigo-300">
+                  附加「單次單一修改」保真指令
+                </label>
+              </div>
+              <p class="text-xs text-indigo-800/80 leading-relaxed">
+                在後續迭代修圖時，固定其他變數，每次對話僅調整一個參數，並在末尾加上「其他地方保持原樣」。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：即時生成的 Prompt 與完整度分數 -->
+        <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+          <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                即時組合：結構化中文 Prompt
+              </h3>
+              <span id="score-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                完整度 100%
+              </span>
+            </div>
+
+            <!-- 進度條 -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-4">
+              <div id="score-bar" class="h-full bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 transition-all duration-500" style="width: 100%"></div>
+            </div>
+
+            <!-- Prompt 輸出區 -->
+            <div id="prompt-output" class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-4 text-sm leading-relaxed text-slate-100 min-h-[180px] whitespace-pre-wrap font-normal">
+            </div>
+
+            <!-- 一鍵複製按鈕 -->
+            <button id="copy-builder-btn" class="mt-4 w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-900/50">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+              </svg>
+              一鍵複製完整提示詞
+            </button>
+          </div>
+          <!-- 小提示卡 -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-xs text-slate-600 leading-relaxed">
+            <strong class="text-slate-800">💡 結構得分說明：</strong>
+            涵蓋「用途尺寸 (20分)」、「主體動作 (25分)」、「光線方向 (20分)」、「視角構圖 (15分)」、「限制排除 (10分)」與「單一修改提醒 (10分)」，滿分 100 分！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 單元二：四大核心控制實驗室 (互動視覺模擬)                            -->
+    <!-- =================================================================== -->
+    <section id="tab2" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+
+        <!-- 實驗室 1：光線來源與色溫模擬器 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-lg">控制心法 01</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">光線來源與色溫模擬器</h3>
+            <p class="text-xs text-slate-600 mt-1">切換不同光源設定，觀察主體陰影方向與環境色溫如何消除「貼紙感」。</p>
+          </div>
+
+          <!-- 視覺舞台 -->
+          <div id="light-stage" class="relative h-56 rounded-2xl overflow-hidden border border-slate-200 bg-slate-200 flex items-center justify-center mb-4 transition-all duration-500">
+            <!-- 背景環境光層 -->
+            <div id="light-bg-overlay" class="lighting-overlay absolute inset-0 bg-gradient-to-br from-slate-100 to-slate-300"></div>
+            <!-- 主體 SVG (簡約保溫杯與桌面) -->
+            <div class="relative z-10 flex flex-col items-center">
+              <!-- 動態投射陰影 -->
+              <div id="cup-shadow" class="subject-shadow absolute -bottom-2 w-24 h-5 rounded-full bg-slate-900/20 blur-[4px]"></div>
+              <!-- 保溫杯 SVG -->
+              <svg id="cup-svg" class="relative z-10 w-24 h-36 drop-shadow-md transition-all duration-500" viewBox="0 0 100 150">
+                <defs>
+                  <linearGradient id="cupGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop id="grad-stop-1" offset="0%" stop-color="#f8fafc" />
+                    <stop id="grad-stop-2" offset="50%" stop-color="#f1f5f9" />
+                    <stop id="grad-stop-3" offset="100%" stop-color="#cbd5e1" />
+                  </linearGradient>
+                </defs>
+                <!-- 杯蓋 -->
+                <rect x="28" y="15" width="44" height="16" rx="4" fill="#334155"/>
+                <!-- 杯身 -->
+                <rect x="24" y="30" width="52" height="105" rx="10" fill="url(#cupGrad)" stroke="#94a3b8" stroke-width="1"/>
+                <!-- 高光條 -->
+                <rect id="cup-highlight" x="30" y="38" width="8" height="88" rx="4" fill="white" opacity="0.5"/>
+              </svg>
+            </div>
+            <!-- 狀態標籤 -->
+            <div id="light-status-badge" class="absolute top-3 left-3 z-20 px-3 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold backdrop-blur-sm">
+              目前：無指定（平淡均勻光）
+            </div>
+          </div>
+
+          <!-- 控制按鈕 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-auto">
+            <button onclick="setLight('none', this)" class="light-btn active px-2 py-2 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 transition-all">無指定 (貼紙感)</button>
+            <button onclick="setLight('left-warm', this)" class="light-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50 transition-all">左側窗光 (暖)</button>
+            <button onclick="setLight('top-harsh', this)" class="light-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition-all">正午強烈頂光</button>
+            <button onclick="setLight('right-soft', this)" class="light-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50 transition-all">右後方柔光</button>
+          </div>
+          <p id="light-desc" class="text-xs text-slate-500 mt-3 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            解析：未指定光線時，AI 會隨機生成平淡的均勻光影，容易與背景產生色溫落差，形成「貼紙感」。
+          </p>
+        </div>
+
+        <!-- 實驗室 2：相機視角與留白構圖模擬器 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">控制心法 02</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">相機視角與留白構圖模擬器</h3>
+            <p class="text-xs text-slate-600 mt-1">打破預設平視角，透過 3D 透視角度變化與留白構圖，建立專業視覺張力。</p>
+          </div>
+
+          <!-- 3D 視角舞台 -->
+          <div class="perspective-stage relative h-56 rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-b from-slate-100 to-slate-200 flex items-center justify-center mb-4">
+            <!-- 留白標題提示框 (只在置右模式顯示) -->
+            <div id="copy-space-guide" class="absolute left-5 top-1/2 -translate-y-1/2 w-[44%] h-32 rounded-xl border-2 border-dashed border-indigo-400 bg-indigo-50/70 flex flex-col items-center justify-center p-3 text-center opacity-0 pointer-events-none transition-opacity duration-500 z-20">
+              <span class="text-xs font-bold text-indigo-700">乾淨留白標題區</span>
+              <span class="text-[10px] text-indigo-600/80 mt-1">適合置放文章主標與副標</span>
+            </div>
+
+            <!-- 攝影機移動物件 -->
+            <div id="camera-rig" class="camera-rig w-44 h-36 flex items-end justify-center relative">
+              <!-- 地板網格 -->
+              <div class="absolute inset-x-0 bottom-0 h-24 bg-slate-300/60 border border-slate-400/50 rounded-xl" style="transform: rotateX(65deg) translateY(20px);"></div>
+              <!-- 主體方塊建築/物件 SVG -->
+              <div class="relative z-10 w-24 h-28 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl shadow-xl border border-indigo-400 flex flex-col items-center justify-center text-white">
+                <svg class="w-8 h-8 mb-1 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span class="text-[11px] font-bold tracking-wide">主體物件</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 控制按鈕 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-auto">
+            <button onclick="setCam('eye', this)" class="cam-btn active px-2 py-2 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 transition-all">預設平視</button>
+            <button onclick="setCam('top45', this)" class="cam-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50 transition-all">45 度俯視</button>
+            <button onclick="setCam('low', this)" class="cam-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50 transition-all">兒童視線仰視</button>
+            <button onclick="setCam('right-rule', this)" class="cam-btn px-2 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50 transition-all">置右＋左留白</button>
+          </div>
+          <p id="cam-desc" class="text-xs text-slate-500 mt-3 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            解析：預設平視角度與中距離構圖較為平庸呆板，建議主動指定視角或三分法留白。
+          </p>
+        </div>
+
+        <!-- 實驗室 3：色彩範圍與調性控制 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">控制心法 03</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">色彩範圍與調性控制</h3>
+            <p class="text-xs text-slate-600 mt-1">鎖定 2～3 種主色調能建立高級一致感，避免「色彩鮮豔」造成的視覺雜亂。</p>
+          </div>
+
+          <!-- 色彩模擬畫面 -->
+          <div id="color-stage" class="relative h-44 rounded-2xl overflow-hidden border border-slate-200 p-4 flex items-center justify-center gap-4 mb-3 transition-all duration-500 bg-gradient-to-tr from-pink-400 via-yellow-300 to-cyan-400">
+            <div class="color-swatch w-16 h-16 rounded-2xl shadow-md bg-red-500 transition-all duration-500"></div>
+            <div class="color-swatch w-16 h-16 rounded-2xl shadow-md bg-purple-600 transition-all duration-500"></div>
+            <div class="color-swatch w-16 h-16 rounded-2xl shadow-md bg-lime-400 transition-all duration-500"></div>
+            <div class="color-swatch w-16 h-16 rounded-2xl shadow-md bg-orange-500 transition-all duration-500"></div>
+          </div>
+          <!-- 色票列 -->
+          <div id="palette-labels" class="flex flex-wrap gap-2 mb-4">
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700">色彩過多・互相爭搶</span>
+          </div>
+
+          <!-- 控制按鈕 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-auto">
+            <button onclick="setColorTheme('messy', this)" class="color-btn active px-3 py-2 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 transition-all">模糊指令 (色彩雜亂)</button>
+            <button onclick="setColorTheme('minimal', this)" class="color-btn px-3 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition-all">極簡雙色調 (白/淺灰)</button>
+            <button onclick="setColorTheme('retro', this)" class="color-btn px-3 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50 transition-all">七十年代膠片暖色</button>
+          </div>
+          <p id="color-desc" class="text-xs text-slate-500 mt-3 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            提示詞避雷：「色彩鮮豔、豐富多彩」會促使 AI 引入過多顏色，降低作品質感。
+          </p>
+        </div>
+
+        <!-- 實驗室 4：單次單一修改原則 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">控制心法 04</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">單次單一修改策略 (實驗對比)</h3>
+            <p class="text-xs text-slate-600 mt-1">每次對話只調整 1 個參數，將 20 次盲目抽卡轉化為清晰累積的明確進展。</p>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 mb-4">
+            <!-- 錯誤做法 -->
+            <div class="rounded-2xl p-4 bg-rose-50 border border-rose-200">
+              <div class="text-xs font-bold text-rose-700 mb-2">❌ 盲目一次改 4 個變數</div>
+              <div class="space-y-1.5 text-[11px] text-rose-900">
+                <div class="px-2 py-1 rounded bg-white/80">1. 換成黃昏逆光</div>
+                <div class="px-2 py-1 rounded bg-white/80">2. 改成俯視遠景</div>
+                <div class="px-2 py-1 rounded bg-white/80">3. 風格改水彩畫</div>
+                <div class="px-2 py-1 rounded bg-white/80">4. 人物轉身奔跑</div>
+              </div>
+              <p class="text-[11px] text-rose-700 mt-2.5 font-medium">結果：畫面崩壞時，無法判斷哪一個改動造成問題！</p>
+            </div>
+
+            <!-- 正確做法 -->
+            <div class="rounded-2xl p-4 bg-emerald-50 border border-emerald-200">
+              <div class="text-xs font-bold text-emerald-700 mb-2">✅ 每次只調整 1 個變數</div>
+              <div id="step-tracker" class="space-y-1.5 text-[11px]">
+                <div class="step-item px-2 py-1 rounded bg-emerald-600 text-white font-semibold flex justify-between" data-step="1">
+                  <span>第 1 輪：固定構圖，只改光線</span><span>✓</span>
+                </div>
+                <div class="step-item px-2 py-1 rounded bg-white/70 text-emerald-800 flex justify-between" data-step="2">
+                  <span>第 2 輪：固定光線，微調視角</span><span>等待</span>
+                </div>
+                <div class="step-item px-2 py-1 rounded bg-white/70 text-emerald-800 flex justify-between" data-step="3">
+                  <span>第 3 輪：固定視角，限定色調</span><span>等待</span>
+                </div>
+                <div class="step-item px-2 py-1 rounded bg-white/70 text-emerald-800 flex justify-between" data-step="4">
+                  <span>第 4 輪：局部修復細節瑕疵</span><span>等待</span>
+                </div>
+              </div>
+              <button onclick="advanceStep()" class="mt-2.5 w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
+                模擬下一輪單一修改 →
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 mt-auto bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            小結：將每一次生圖當成科學實驗，控制變因才能穩定獲得高品質成果。
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 單元三：對話式修圖與翻車補救診所                                    -->
+    <!-- =================================================================== -->
+    <section id="tab3" class="tab-content space-y-6">
+      <!-- AI 修圖 vs PS + 法律規範 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+          <h2 class="text-lg font-bold text-slate-900 mb-3">AI 對話修圖 vs 傳統 Photoshop (PS)</h2>
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-800 mb-1.5">傳統 PS（像素操作）</div>
+              <p class="text-xs text-slate-600 leading-relaxed">透過選區與圖層進行像素級編輯，<strong>未選中的像素一個都不會改變</strong>。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+              <div class="font-bold text-indigo-900 mb-1.5">AI 對話修圖（語義重繪）</div>
+              <p class="text-xs text-indigo-800/90 leading-relaxed">本質上是理解指令後將整圖或遮罩區域<strong>重新生成</strong>，靠高保真機制盡量維持原圖一致。因此必須寫明「改什麼、保留什麼、正面結果、圖片用途」。</p>
+            </div>
+          </div>
+        </div>
+        <!-- 法律與安全規範提醒 -->
+        <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 shadow-sm flex flex-col justify-center">
+          <div class="flex items-center gap-2 text-amber-800 font-bold text-sm mb-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            法律與安全規範提醒
+          </div>
+          <ul class="text-xs text-amber-900/90 space-y-1.5 leading-relaxed list-disc pl-4">
+            <li>AI 圖片通常內含 <strong>C2PA 後設資料</strong>或 <strong>SynthID 數位水印</strong>。</li>
+            <li>未經授權不得隨意改編他人肖像（侵害肖像權）。</li>
+            <li><strong>新聞配圖、保險理賠、維權取證</strong>等具法律證明力之照片，切勿使用 AI 修圖。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 正面描述轉換練習器 -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">正面描述轉換練習器（語義上的反向提示）</h3>
+        <p class="text-xs text-slate-600 mb-4">否定詞容易誘發模型重新關注該物件！點擊下方卡片，揭曉正確的「正面替代描述」。</p>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <button onclick="this.classList.toggle('revealed')" class="flip-card group text-left p-4 rounded-xl border border-slate-200 bg-rose-50/60 hover:border-indigo-400 transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-rose-600 mb-1">❌ 容易失誤的否定寫法</div>
+            <div class="text-sm font-bold text-slate-800">「移除汽車 / 不要有車」</div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 text-xs hidden group-[.revealed]:block text-emerald-700 font-semibold">
+              ✅ 改寫成正面描述：<br/>「空蕩蕩的石板路與欄杆」
+            </div>
+            <div class="mt-2 text-[11px] text-indigo-600 font-semibold group-[.revealed]:hidden">點擊揭曉正確寫法 →</div>
+          </button>
+
+          <button onclick="this.classList.toggle('revealed')" class="flip-card group text-left p-4 rounded-xl border border-slate-200 bg-rose-50/60 hover:border-indigo-400 transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-rose-600 mb-1">❌ 容易失誤的否定寫法</div>
+            <div class="text-sm font-bold text-slate-800">「不要有人出現在背景」</div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 text-xs hidden group-[.revealed]:block text-emerald-700 font-semibold">
+              ✅ 改寫成正面描述：<br/>「無人安靜的空曠街道與自然陽光」
+            </div>
+            <div class="mt-2 text-[11px] text-indigo-600 font-semibold group-[.revealed]:hidden">點擊揭曉正確寫法 →</div>
+          </button>
+
+          <button onclick="this.classList.toggle('revealed')" class="flip-card group text-left p-4 rounded-xl border border-slate-200 bg-rose-50/60 hover:border-indigo-400 transition-all cursor-pointer">
+            <div class="text-[11px] font-bold text-rose-600 mb-1">❌ 容易失誤的否定寫法</div>
+            <div class="text-sm font-bold text-slate-800">「不要多餘手指」</div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 text-xs hidden group-[.revealed]:block text-emerald-700 font-semibold">
+              ✅ 改寫成正面描述：<br/>「擁有五根獨立手指的自然人類手掌，關節分明」
+            </div>
+            <div class="mt-2 text-[11px] text-indigo-600 font-semibold group-[.revealed]:hidden">點擊揭曉正確寫法 →</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 五大常見翻車情況診所 (Accordion) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-4">五大常見修圖翻車診所（點擊展開補救處方）</h3>
+        <div class="space-y-3" id="clinic-accordion">
+          <!-- 1. 人臉走樣 -->
+          <div class="accordion-item rounded-xl border border-slate-200 overflow-hidden open">
+            <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition-colors">
+              <span class="font-bold text-sm text-slate-800">1. 人臉走樣（過度美顏或五官變形）</span>
+              <svg class="accordion-chevron w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-body bg-white px-4">
+              <div class="py-3.5 text-xs text-slate-600 space-y-2 border-t border-slate-100">
+                <p><strong>建議處置：</strong>若已嚴重走樣，請直接回到上一版重新修改，切勿在走樣圖上繼續疊加修圖。</p>
+                <div class="flex items-center justify-between gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                  <span class="font-semibold text-indigo-900">補救提示詞：「五官、臉型保持原樣，不要美顏」</span>
+                  <button onclick="copyText('五官、臉型保持原樣，不要美顏')" class="shrink-0 px-2.5 py-1 rounded-md bg-indigo-600 text-white font-bold hover:bg-indigo-500">複製</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 2. 文字與標誌被改 -->
+          <div class="accordion-item rounded-xl border border-slate-200 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition-colors">
+              <span class="font-bold text-sm text-slate-800">2. 文字與標誌被改（筆畫錯亂）</span>
+              <svg class="accordion-chevron w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-body bg-white px-4">
+              <div class="py-3.5 text-xs text-slate-600 space-y-2 border-t border-slate-100">
+                <p><strong>建議處置：</strong>出圖後務必放大至 100% 逐字核對；字體極小時建議保留原圖另外排版。</p>
+                <div class="flex items-center justify-between gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                  <span class="font-semibold text-indigo-900">補救提示詞：「標籤文字與品牌標誌完全保持原樣」</span>
+                  <button onclick="copyText('標籤文字與品牌標誌完全保持原樣')" class="shrink-0 px-2.5 py-1 rounded-md bg-indigo-600 text-white font-bold hover:bg-indigo-500">複製</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 3. 光影不搭 -->
+          <div class="accordion-item rounded-xl border border-slate-200 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition-colors">
+              <span class="font-bold text-sm text-slate-800">3. 光影不搭（更換背景後貼紙感重）</span>
+              <svg class="accordion-chevron w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-body bg-white px-4">
+              <div class="py-3.5 text-xs text-slate-600 space-y-2 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                  <span class="font-semibold text-indigo-900">補救提示詞：「按新背景的光線方向與色溫重新打光」</span>
+                  <button onclick="copyText('按新背景的光線方向與色溫重新打光')" class="shrink-0 px-2.5 py-1 rounded-md bg-indigo-600 text-white font-bold hover:bg-indigo-500">複製</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 4. 改了不該改的地方 -->
+          <div class="accordion-item rounded-xl border border-slate-200 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition-colors">
+              <span class="font-bold text-sm text-slate-800">4. 改了不該改的地方（衣服或天空跟著變）</span>
+              <svg class="accordion-chevron w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-body bg-white px-4">
+              <div class="py-3.5 text-xs text-slate-600 space-y-2 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                  <span class="font-semibold text-indigo-900">補救提示詞：「其他地方保持原樣」</span>
+                  <button onclick="copyText('其他地方保持原樣')" class="shrink-0 px-2.5 py-1 rounded-md bg-indigo-600 text-white font-bold hover:bg-indigo-500">複製</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- 5. 邊緣發虛與交界接縫 -->
+          <div class="accordion-item rounded-xl border border-slate-200 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-left transition-colors">
+              <span class="font-bold text-sm text-slate-800">5. 邊緣發虛與交界接縫</span>
+              <svg class="accordion-chevron w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div class="accordion-body bg-white px-4">
+              <div class="py-3.5 text-xs text-slate-600 space-y-2 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-3 bg-indigo-50 p-3 rounded-lg border border-indigo-100">
+                  <span class="font-semibold text-indigo-900">補救提示詞：「延伸部分接著原來的草地與天空」</span>
+                  <button onclick="copyText('延伸部分接著原來的草地與天空')" class="shrink-0 px-2.5 py-1 rounded-md bg-indigo-600 text-white font-bold hover:bg-indigo-500">複製</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 局部重繪 Inpaint 三原則 -->
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 font-black text-sm flex items-center justify-center mb-3">1</div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">遮罩塗抹延伸原則</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">將需要修改的區域完整塗滿並向邊緣適度延伸（如修手部延伸至手腕），避免出現膚色斷層與接縫。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 font-black text-sm flex items-center justify-center mb-3">2</div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">精準描述替代內容</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">明確寫出遮罩區「應該取代為」的正面內容，如「五根獨立手指的自然人類手掌」，避免否定指令。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 font-black text-sm flex items-center justify-center mb-3">3</div>
+          <h4 class="font-bold text-sm text-slate-900 mb-1">80×80 像素臨界點</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">若目標小於 80×80 像素，AI 缺乏細節無法正確重構。請先執行 <strong>AI 放大 (Upscale)</strong> 後再進行局部重繪。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 單元四：實戰範例與生圖前檢查表                                      -->
+    <!-- =================================================================== -->
+    <section id="tab4" class="tab-content space-y-6">
+      <!-- 實戰範例 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 範例一 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">範例一：網站文章首圖 Prompt</h3>
+            <button onclick="copyText('用途與尺寸：AI 工具教學文章首圖，橫式 16:9。主體與動作：一位台灣上班族在桌面整理研究資料，畫面中有筆記、文件與抽象 AI 連結線。構圖與視角：人物位於右側三分之一，左側保留乾淨留白供標題使用，採用平視寫實攝影風格。光線與色溫：自然窗光從左側照入，清楚看見桌面資訊層次與自然陰影。限制條件：不要文字、不要品牌標誌、不要浮水印、不要假介面、排除多餘手指。其他地方保持原樣。')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-colors">
+              一鍵複製
+            </button>
+          </div>
+          <div class="text-sm leading-relaxed space-y-2.5 flex-1">
+            <p><span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold mr-1.5">用途</span>AI 工具教學文章首圖，橫式 16:9。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold mr-1.5">主體</span>一位台灣上班族在桌面整理研究資料，畫面中有筆記、文件與抽象 AI 連結線。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold mr-1.5">構圖</span>人物位於右側三分之一，左側保留乾淨留白供標題使用，採用平視寫實攝影風格。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold mr-1.5">光線</span>自然窗光從左側照入，清楚看見桌面資訊層次與自然陰影。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold mr-1.5">限制</span>不要文字、不要品牌標誌、不要浮水印、不要假介面、排除多餘手指。其他地方保持原樣。</p>
+          </div>
+        </div>
+
+        <!-- 範例二 -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900">範例二：商品概念圖 Prompt</h3>
+            <button onclick="copyText('用途與尺寸：極簡風格商品概念圖，輸出方形 1:1。主體與動作：一款霧面白色保溫杯，靜止放置於淺灰色平台中央。構圖與視角：採用 45 度俯視視角，背景保持乾淨極簡，僅在邊緣擺放一片綠色葉子作為比例參考。光線與色溫：光源來自右後方柔光，平台呈現自然淡雅的陰影。限制條件：限制色彩為霧面白色與淺灰色，去除所有桌面雜物，不要品牌名稱、文字與浮水印。')" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-colors">
+              一鍵複製
+            </button>
+          </div>
+          <div class="text-sm leading-relaxed space-y-2.5 flex-1">
+            <p><span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold mr-1.5">用途</span>極簡風格商品概念圖，輸出方形 1:1。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold mr-1.5">主體</span>一款霧面白色保溫杯，靜止放置於淺灰色平台中央。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold mr-1.5">構圖</span>採用 45 度俯視視角，背景保持乾淨極簡，僅在邊緣擺放一片綠色葉子作為比例參考。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold mr-1.5">光線</span>光源來自右後方柔光，平台呈現自然淡雅的陰影。</p>
+            <p><span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold mr-1.5">限制</span>限制色彩為霧面白色與淺灰色，去除所有桌面雜物，不要品牌名稱、文字與浮水印。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提示詞控制策略對比表 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">提示詞控制策略對比表</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="px-5 py-3 font-bold">控制維度</th>
+                <th class="px-5 py-3 font-bold text-rose-700">模糊提示詞</th>
+                <th class="px-5 py-3 font-bold text-indigo-700">精準控制提示詞</th>
+                <th class="px-5 py-3 font-bold text-emerald-700">生成成果差異</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5 font-bold text-slate-800 whitespace-nowrap">光線設定</td>
+                <td class="px-5 py-3.5 text-slate-600">忽略描述或僅寫「燈光好看」</td>
+                <td class="px-5 py-3.5 text-slate-900 font-medium">指定「左側窗光，傍晚暖光，自然陰影」</td>
+                <td class="px-5 py-3.5 text-emerald-800">擺脫貼紙感，主體與背景光影完美融合</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5 font-bold text-slate-800 whitespace-nowrap">相機視角</td>
+                <td class="px-5 py-3.5 text-slate-600">未指定（預設平視）</td>
+                <td class="px-5 py-3.5 text-slate-900 font-medium">指定「45 度俯視，主體置於右側三分之一」</td>
+                <td class="px-5 py-3.5 text-emerald-800">破除大眾化平庸構圖，視覺張力大增</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5 font-bold text-slate-800 whitespace-nowrap">色彩控制</td>
+                <td class="px-5 py-3.5 text-slate-600">使用「色彩鮮豔、豐富」</td>
+                <td class="px-5 py-3.5 text-slate-900 font-medium">限定「霧面白色與淺灰色，雙色調」</td>
+                <td class="px-5 py-3.5 text-emerald-800">避免色彩混雜，打造高級一致感</td>
+              </tr>
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-5 py-3.5 font-bold text-slate-800 whitespace-nowrap">修改方式</td>
+                <td class="px-5 py-3.5 text-slate-600">一次重寫光線、風格與姿勢</td>
+                <td class="px-5 py-3.5 text-slate-900 font-medium">貫徹「單次單一修改」，搭配正面描述</td>
+                <td class="px-5 py-3.5 text-emerald-800">將盲目抽卡轉化為可控進展，精準修復</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 互動式發佈前核對清單 -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">互動式發佈前核對清單</h3>
+            <p class="text-xs text-slate-600 mt-0.5">在正式輸出、投放廣告或發佈圖片前，請逐項打勾檢查：</p>
+          </div>
+          <span id="checklist-count" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 w-fit">已完成 0 / 5</span>
+        </div>
+
+        <div class="space-y-2.5" id="final-checklist">
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all">
+            <input type="checkbox" class="check-item w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+            <span class="text-sm text-slate-700"><strong class="text-slate-900">1. 光影一致性：</strong>主體受光方向是否與背景光源、色溫及陰影完全一致？更換背景時是否已要求重新打光？</span>
+          </label>
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all">
+            <input type="checkbox" class="check-item w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+            <span class="text-sm text-slate-700"><strong class="text-slate-900">2. 視角與留白：</strong>相機拍攝視角是否符合預期？預留的標題留白空間與比例是否滿足最終用途？</span>
+          </label>
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all">
+            <input type="checkbox" class="check-item w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+            <span class="text-sm text-slate-700"><strong class="text-slate-900">3. 色彩控制：</strong>畫面色彩是否成功控制在 2 至 3 種主色調內，避免色彩過多造成雜亂？</span>
+          </label>
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all">
+            <input type="checkbox" class="check-item w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+            <span class="text-sm text-slate-700"><strong class="text-slate-900">4. 精細解剖與細節：</strong>是否已放大至 100% 檢查？五官無走樣、手指自然、文字標誌無筆畫變形？</span>
+          </label>
+          <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 cursor-pointer transition-all">
+            <input type="checkbox" class="check-item w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300">
+            <span class="text-sm text-slate-700"><strong class="text-slate-900">5. 單一變數原則：</strong>多輪編修是否嚴格遵循「單次單一修改」原則，並對照原圖確認未誤改其他地方？</span>
+          </label>
+        </div>
+
+        <!-- 完成徽章 (全部勾選時顯示) -->
+        <div id="checklist-success" class="hidden mt-5 p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg flex items-center justify-center gap-3 animate-bounce">
+          <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span class="font-bold text-sm sm:text-base">恭喜！你已完成全部核對，準備好生圖與發佈囉！</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500">
+      AI 繪圖提示詞寫作指南互動式教學網站・控制光線、構圖與色彩的入門心法
+    </div>
+  </footer>
+
+  <!-- 互動腳本 -->
+  <script>
+    // =========================================================================
+    // 1. 頁籤切換邏輯 (Tabs)
+    // =========================================================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          b.classList.remove('active', 'bg-indigo-600', 'text-white', 'shadow-sm', 'shadow-indigo-200');
+          b.classList.add('bg-slate-100', 'text-slate-600');
+        });
+        btn.classList.add('active', 'bg-indigo-600', 'text-white', 'shadow-sm', 'shadow-indigo-200');
+        btn.classList.remove('bg-slate-100', 'text-slate-600');
+
+        tabContents.forEach(c => c.classList.remove('active'));
+        document.getElementById(target).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // =========================================================================
+    // 2. Toast 與複製工具 (使用 document.execCommand 確保 iframe 相容)
+    // =========================================================================
+    let toastTimer;
+    function showToast(msg = '已複製到剪貼簿！') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製提示詞到剪貼簿！');
+      } catch (err) {
+        showToast('複製失敗，請手動選取複製');
+      }
+    }
+
+    // =========================================================================
+    // 3. 單元一：結構化提示詞互動建構器
+    // =========================================================================
+    const bPurpose = document.getElementById('b-purpose');
+    const bSubject = document.getElementById('b-subject');
+    const bSingleEdit = document.getElementById('b-single-edit');
+    const promptOutput = document.getElementById('prompt-output');
+    const scoreBadge = document.getElementById('score-badge');
+    const scoreBar = document.getElementById('score-bar');
+
+    // 標籤多選切換
+    function setupTagGroup(groupId, activeClasses) {
+      const pills = document.querySelectorAll(`#${groupId} .tag-pill`);
+      pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          pill.classList.toggle('active');
+          if (pill.classList.contains('active')) {
+            pill.classList.remove('bg-white', 'border-slate-200', 'text-slate-600');
+            pill.classList.add(...activeClasses);
+          } else {
+            pill.classList.remove(...activeClasses);
+            pill.classList.add('bg-white', 'border-slate-200', 'text-slate-600');
+          }
+          updateBuilder();
+        });
+      });
+    }
+
+    setupTagGroup('b-light-tags', ['bg-amber-100', 'border-amber-400', 'text-amber-900']);
+    setupTagGroup('b-comp-tags', ['bg-emerald-100', 'border-emerald-400', 'text-emerald-900']);
+    setupTagGroup('b-limit-tags', ['bg-rose-100', 'border-rose-400', 'text-rose-900']);
+
+    // 快速套用主體
+    document.querySelectorAll('.quick-subject').forEach(btn => {
+      btn.addEventListener('click', () => {
+        bSubject.value = btn.dataset.val;
+        updateBuilder();
+      });
+    });
+
+    function getActiveTags(groupId) {
+      return Array.from(document.querySelectorAll(`#${groupId} .tag-pill.active`))
+        .map(el => el.dataset.val);
+    }
+
+    function updateBuilder() {
+      const purpose = bPurpose.value.trim();
+      const subject = bSubject.value.trim();
+      const lights = getActiveTags('b-light-tags');
+      const comps = getActiveTags('b-comp-tags');
+      const limits = getActiveTags('b-limit-tags');
+      const single = bSingleEdit.checked;
+
+      let parts = [];
+      let score = 0;
+
+      if (purpose) { parts.push(`用途與尺寸：${purpose}`); score += 20; }
+      if (subject) { parts.push(`主體與動作：${subject}`); score += 25; }
+      if (comps.length > 0) { parts.push(`構圖與視角：${comps.join('，')}。`); score += 15; }
+      if (lights.length > 0) { parts.push(`光線與色溫：${lights.join('，')}。`); score += 20; }
+      if (limits.length > 0) { parts.push(`限制條件：${limits.join('、')}。`); score += 10; }
+      if (single) { parts.push(`保真提醒：其他地方保持原樣。`); score += 10; }
+
+      promptOutput.textContent = parts.length > 0 ? parts.join('\n') : '請在左側選擇或輸入內容以組裝提示詞...';
+      scoreBadge.textContent = `完整度 ${score}%`;
+      scoreBar.style.width = `${score}%`;
+
+      if (score >= 85) {
+        scoreBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else if (score >= 50) {
+        scoreBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      } else {
+        scoreBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      }
+    }
+
+    bPurpose.addEventListener('change', updateBuilder);
+    bSubject.addEventListener('input', updateBuilder);
+    bSingleEdit.addEventListener('change', updateBuilder);
+
+    document.getElementById('copy-builder-btn').addEventListener('click', () => {
+      copyText(promptOutput.textContent);
+    });
+
+    document.getElementById('reset-builder').addEventListener('click', () => {
+      bSubject.value = '';
+      bSingleEdit.checked = false;
+      document.querySelectorAll('.tag-pill.active').forEach(p => p.click());
+      updateBuilder();
+    });
+
+    updateBuilder();
+
+    // =========================================================================
+    // 4. 單元二：四大核心控制實驗室
+    // =========================================================================
+    function activateBtnGroup(selector, activeBtn) {
+      document.querySelectorAll(selector).forEach(b => {
+        b.classList.remove('active', 'bg-indigo-600', 'text-white', 'border-indigo-600');
+        b.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+      });
+      activeBtn.classList.add('active', 'bg-indigo-600', 'text-white', 'border-indigo-600');
+      activeBtn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
+    }
+
+    // 光線模擬
+    function setLight(mode, btn) {
+      activateBtnGroup('.light-btn', btn);
+      const overlay = document.getElementById('light-bg-overlay');
+      const shadow = document.getElementById('cup-shadow');
+      const badge = document.getElementById('light-status-badge');
+      const desc = document.getElementById('light-desc');
+      const s1 = document.getElementById('grad-stop-1');
+      const s2 = document.getElementById('grad-stop-2');
+      const s3 = document.getElementById('grad-stop-3');
+      const hl = document.getElementById('cup-highlight');
+
+      if (mode === 'none') {
+        overlay.className = 'lighting-overlay absolute inset-0 bg-gradient-to-br from-slate-100 to-slate-300';
+        shadow.style.transform = 'translateX(0px) scaleX(1)';
+        shadow.style.opacity = '0.2';
+        s1.setAttribute('stop-color', '#f8fafc');
+        s2.setAttribute('stop-color', '#f1f5f9');
+        s3.setAttribute('stop-color', '#cbd5e1');
+        hl.setAttribute('x', '30'); hl.setAttribute('opacity', '0.4');
+        badge.textContent = '目前：無指定（平淡均勻光）';
+        desc.textContent = '解析：未指定光線時，AI 會隨機生成平淡的均勻光影，容易與背景產生色溫落差，形成「貼紙感」。';
+      } else if (mode === 'left-warm') {
+        overlay.className = 'lighting-overlay absolute inset-0 bg-gradient-to-r from-amber-200/80 via-orange-100/40 to-slate-800/30';
+        shadow.style.transform = 'translateX(36px) scaleX(1.35)';
+        shadow.style.opacity = '0.5';
+        s1.setAttribute('stop-color', '#fef3c7');
+        s2.setAttribute('stop-color', '#f5e6d3');
+        s3.setAttribute('stop-color', '#78716c');
+        hl.setAttribute('x', '28'); hl.setAttribute('opacity', '0.85');
+        badge.textContent = '目前：左側窗光（傍晚暖光）';
+        desc.textContent = '解析：左側暖光照亮杯身左緣，右側形成自然暗面與向右延伸的陰影，主體與背景光影完美融合。';
+      } else if (mode === 'top-harsh') {
+        overlay.className = 'lighting-overlay absolute inset-0 bg-gradient-to-b from-white via-sky-50/40 to-slate-900/40';
+        shadow.style.transform = 'translateX(0px) scaleX(0.9) scaleY(1.2)';
+        shadow.style.opacity = '0.7';
+        s1.setAttribute('stop-color', '#ffffff');
+        s2.setAttribute('stop-color', '#e2e8f0');
+        s3.setAttribute('stop-color', '#64748b');
+        hl.setAttribute('x', '46'); hl.setAttribute('opacity', '0.9');
+        badge.textContent = '目前：正午強烈頂光';
+        desc.textContent = '解析：光線從正上方垂直照射，陰影集中於物件底部，明暗對比強烈，適合表現俐落感。';
+      } else if (mode === 'right-soft') {
+        overlay.className = 'lighting-overlay absolute inset-0 bg-gradient-to-bl from-sky-200/80 via-slate-100/50 to-indigo-950/20';
+        shadow.style.transform = 'translateX(-30px) scaleX(1.2)';
+        shadow.style.opacity = '0.35';
+        s1.setAttribute('stop-color', '#94a3b8');
+        s2.setAttribute('stop-color', '#e2e8f0');
+        s3.setAttribute('stop-color', '#f0f9ff');
+        hl.setAttribute('x', '62'); hl.setAttribute('opacity', '0.75');
+        badge.textContent = '目前：右後方柔光';
+        desc.textContent = '解析：柔和的逆光從右後方勾勒邊緣，左側呈現淡雅柔和的陰影，非常適合極簡商品概念圖。';
+      }
+    }
+
+    // 相機視角模擬
+    function setCam(mode, btn) {
+      activateBtnGroup('.cam-btn', btn);
+      const rig = document.getElementById('camera-rig');
+      const guide = document.getElementById('copy-space-guide');
+      const desc = document.getElementById('cam-desc');
+
+      guide.classList.add('opacity-0');
+      if (mode === 'eye') {
+        rig.style.transform = 'translateX(0) rotateX(0deg) rotateY(0deg) scale(1)';
+        desc.textContent = '解析：預設平視角度與中距離構圖較為平庸呆板，建議主動指定視角或三分法留白。';
+      } else if (mode === 'top45') {
+        rig.style.transform = 'translateX(0) rotateX(34deg) rotateY(-18deg) scale(0.95)';
+        desc.textContent = '解析：45 度俯視視角能清楚展示桌面空間層次與物件配置，是商品圖與教學圖的經典角度。';
+      } else if (mode === 'low') {
+        rig.style.transform = 'translateX(0) rotateX(-24deg) rotateY(10deg) scale(1.12)';
+        desc.textContent = '解析：兒童視線高度的仰視角度能強化主體氣勢與空間高聳感，創造戲劇性視覺張力。';
+      } else if (mode === 'right-rule') {
+        rig.style.transform = 'translateX(75px) rotateX(5deg) rotateY(-12deg) scale(0.95)';
+        guide.classList.remove('opacity-0');
+        desc.textContent = '解析：將主體置於右側三分之一，左側保留大片乾淨留白，非常適合網站首圖置放標題文字。';
+      }
+    }
+
+    // 色彩範圍模擬
+    function setColorTheme(mode, btn) {
+      activateBtnGroup('.color-btn', btn);
+      const stage = document.getElementById('color-stage');
+      const swatches = stage.querySelectorAll('.color-swatch');
+      const labels = document.getElementById('palette-labels');
+      const desc = document.getElementById('color-desc');
+
+      if (mode === 'messy') {
+        stage.className = 'relative h-44 rounded-2xl overflow-hidden border border-slate-200 p-4 flex items-center justify-center gap-4 mb-3 transition-all duration-500 bg-gradient-to-tr from-pink-400 via-yellow-300 to-cyan-400';
+        const c = ['bg-red-500', 'bg-purple-600', 'bg-lime-400', 'bg-orange-500'];
+        swatches.forEach((s, i) => s.className = `color-swatch w-16 h-16 rounded-2xl shadow-md transition-all duration-500 ${c[i]}`);
+        labels.innerHTML = '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700">色彩過多・互相爭搶</span>';
+        desc.textContent = '提示詞避雷：「色彩鮮豔、豐富多彩」會促使 AI 引入過多顏色，降低作品質感。';
+      } else if (mode === 'minimal') {
+        stage.className = 'relative h-44 rounded-2xl overflow-hidden border border-slate-200 p-4 flex items-center justify-center gap-4 mb-3 transition-all duration-500 bg-gradient-to-br from-slate-100 to-slate-200';
+        const c = ['bg-white border border-slate-200', 'bg-slate-200', 'bg-slate-300', 'bg-slate-400'];
+        swatches.forEach((s, i) => s.className = `color-swatch w-16 h-16 rounded-2xl shadow-sm transition-all duration-500 ${c[i]}`);
+        labels.innerHTML = '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-800">霧面白色</span><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-300 text-slate-800">淺灰色</span>';
+        desc.textContent = '極簡進階：限定 2 種主色調能大幅約束模型的色彩生成範圍，建立高級品牌一致感。';
+      } else if (mode === 'retro') {
+        stage.className = 'relative h-44 rounded-2xl overflow-hidden border border-amber-200 p-4 flex items-center justify-center gap-4 mb-3 transition-all duration-500 bg-gradient-to-br from-amber-100 via-orange-100 to-stone-200';
+        const c = ['bg-amber-700', 'bg-orange-400', 'bg-amber-200', 'bg-stone-600'];
+        swatches.forEach((s, i) => s.className = `color-swatch w-16 h-16 rounded-2xl shadow-sm transition-all duration-500 ${c[i]}`);
+        labels.innerHTML = '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">膠片暖棕</span><span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-900">復古暖橘</span>';
+        desc.textContent = '氛圍控制：指定「七十年代膠片暖色調」可讓整體畫面呈現溫潤懷舊的時代質感。';
+      }
+    }
+
+    // 單次單一修改步驟模擬
+    let currentStep = 1;
+    function advanceStep() {
+      currentStep = currentStep >= 4 ? 1 : currentStep + 1;
+      document.querySelectorAll('#step-tracker .step-item').forEach(el => {
+        const s = parseInt(el.dataset.step);
+        const status = el.querySelector('span:last-child');
+        if (s < currentStep) {
+          el.className = 'step-item px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-semibold flex justify-between';
+          status.textContent = '已完成';
+        } else if (s === currentStep) {
+          el.className = 'step-item px-2 py-1 rounded bg-emerald-600 text-white font-semibold flex justify-between';
+          status.textContent = '進行中 ✓';
+        } else {
+          el.className = 'step-item px-2 py-1 rounded bg-white/70 text-emerald-800 flex justify-between';
+          status.textContent = '等待';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. 單元三：翻車診所 Accordion
+    // =========================================================================
+    function toggleAccordion(btn) {
+      const item = btn.closest('.accordion-item');
+      item.classList.toggle('open');
+    }
+
+    // =========================================================================
+    // 6. 單元四：互動式發佈前核對清單
+    // =========================================================================
+    const checkItems = document.querySelectorAll('.check-item');
+    const checklistCount = document.getElementById('checklist-count');
+    const checklistSuccess = document.getElementById('checklist-success');
+
+    checkItems.forEach(item => {
+      item.addEventListener('change', () => {
+        const checked = document.querySelectorAll('.check-item:checked').length;
+        checklistCount.textContent = `已完成 ${checked} / ${checkItems.length}`;
+        if (checked === checkItems.length) {
+          checklistCount.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 w-fit';
+          checklistSuccess.classList.remove('hidden');
+        } else {
+          checklistCount.className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 w-fit';
+          checklistSuccess.classList.add('hidden');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
