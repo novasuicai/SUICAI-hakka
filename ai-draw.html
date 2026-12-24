@@ -58,19 +58,19 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
+<!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex flex-col gap-3">
         <div>
           <span class="inline-block text-xs font-bold tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full mb-1">互動式教學網站</span>
           <h1 class="text-xl md:text-2xl font-black text-slate-900">AI 繪圖提示詞寫作指南：控制光線、構圖與色彩的入門心法</h1>
         </div>
-        <nav class="flex flex-wrap gap-2" aria-label="學習單元導覽">
-          <button onclick="switchTab('unit1')" id="btn-unit1" class="tab-btn active px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">1. 五步驟組裝 Prompt</button>
-          <button onclick="switchTab('unit2')" id="btn-unit2" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. 四大核心控制實驗室</button>
-          <button onclick="switchTab('unit3')" id="btn-unit3" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. 對話修圖與補救診所</button>
-          <button onclick="switchTab('unit4')" id="btn-unit4" class="tab-btn px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4. 實戰範例與檢查表</button>
+        <nav class="flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="學習單元導覽">
+          <button onclick="switchTab('unit1')" id="btn-unit1" class="tab-btn active shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">1. 五步驟組裝 Prompt</button>
+          <button onclick="switchTab('unit2')" id="btn-unit2" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. 四大核心控制實驗室</button>
+          <button onclick="switchTab('unit3')" id="btn-unit3" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. 對話修圖與補救診所</button>
+          <button onclick="switchTab('unit4')" id="btn-unit4" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4. 實戰範例與檢查表</button>
         </nav>
       </div>
     </div>
