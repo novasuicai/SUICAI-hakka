@@ -68,8 +68,8 @@
         </div>
         <nav class="flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="學習單元導覽">
           <button onclick="switchTab('unit1')" id="btn-unit1" class="tab-btn active shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">1. 四大核心控制實驗室</button>
-          <button onclick="switchTab('unit2')" id="btn-unit2" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. 對話修圖與補救診所</button>
-          <button onclick="switchTab('unit3')" id="btn-unit3" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. 五步驟組裝 Prompt</button>
+          <button onclick="switchTab('unit2')" id="btn-unit2" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">2. 五步驟組裝 Prompt</button>
+          <button onclick="switchTab('unit3')" id="btn-unit3" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3. 對話修圖與補救診所</button>
         </nav>
       </div>
     </div>
@@ -162,84 +162,8 @@
       </div>
     </section>
 
-    <!-- ==================== UNIT 2: CONVERSATIONAL EDITING ==================== -->
+    <!-- ==================== UNIT 2: 5-STEP BUILDER ==================== -->
     <section id="unit2" class="unit-section space-y-6">
-      <!-- AI Edit vs PS -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-xl font-black text-slate-900 mb-3">對話式修圖與傳統修圖（PS）的差別</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h3 class="font-bold text-slate-800 mb-1">傳統修圖軟體（Photoshop）</h3>
-            <p class="text-slate-600 text-xs leading-relaxed">透過選區與圖層做像素操作，沒選到的像素一個都不會改變。</p>
-          </div>
-          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
-            <h3 class="font-bold text-blue-900 mb-1">AI 對話修圖 / 局部重繪</h3>
-            <p class="text-blue-800 text-xs leading-relaxed">模型理解提示詞後，會將整張圖或遮罩區<strong>重新生成</strong>，靠高保真機制盡量維持原圖一致。</p>
-          </div>
-        </div>
-        <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-          <strong>法律與倫理提醒：</strong>AI 生成與修改的圖片常含 C2PA 或 SynthID 數位水印。未經授權不得隨意改編他人肖像；新聞配圖、保險理賠、維權取證等具法律證明力之照片，切勿使用 AI 對話修圖。
-        </div>
-      </div>
-
-      <!-- Positive Description Practice Cards -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-lg font-black text-slate-900 mb-1">正面描述與語義替換練習（點擊翻看）</h2>
-        <p class="text-xs text-slate-600 mb-4">不要寫「移除汽車 / 不要有人」，改用正面描述你想看到的替代畫面。</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button onclick="this.classList.toggle('revealed')" class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition group">
-            <div class="text-xs font-bold text-red-600 mb-1">❌ 容易失敗的否定寫法</div>
-            <div class="text-sm font-bold text-slate-800">「移除畫面中的路人與汽車，不要有人」</div>
-            <div class="hidden group-[.revealed]:block mt-3 pt-3 border-t border-slate-200 text-xs text-emerald-700 font-bold">
-              ✅ 正面替換：「空蕩蕩的石板路與欄杆，其他地方保持原樣」
-            </div>
-            <div class="group-[.revealed]:hidden mt-2 text-[11px] text-blue-600">點擊看正面寫法 →</div>
-          </button>
-          <button onclick="this.classList.toggle('revealed')" class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition group">
-            <div class="text-xs font-bold text-red-600 mb-1">❌ 容易失敗的否定寫法</div>
-            <div class="text-sm font-bold text-slate-800">「把多出來的第六根手指去掉，不要畸形」</div>
-            <div class="hidden group-[.revealed]:block mt-3 pt-3 border-t border-slate-200 text-xs text-emerald-700 font-bold">
-              ✅ 正面替換：「擁有五根獨立手指的自然人類手掌，關節分明」
-            </div>
-            <div class="group-[.revealed]:hidden mt-2 text-[11px] text-blue-600">點擊看正面寫法 →</div>
-          </button>
-        </div>
-      </div>
-
-      <!-- 5 Common Failures Accordion -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h2 class="text-lg font-black text-slate-900 mb-3">五大常見修圖翻車情況與補救提示詞</h2>
-        <div class="space-y-2">
-          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-            <summary class="font-bold text-sm text-slate-800 cursor-pointer">1. 人臉走樣（過度美顏或五官變形）</summary>
-            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「五官、臉型保持原樣，不要美顏」</strong>。若已嚴重走樣，請回到上一版重修，切勿疊加修改。</p>
-          </details>
-          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-            <summary class="font-bold text-sm text-slate-800 cursor-pointer">2. 文字與標誌被改寫</summary>
-            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「標籤文字與品牌標誌完全保持原樣」</strong>。出圖後務必放大核對，極小字體建議原圖另行排版。</p>
-          </details>
-          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-            <summary class="font-bold text-sm text-slate-800 cursor-pointer">3. 光影不搭（換背景後像貼紙）</summary>
-            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「按新背景的光線方向與色溫重新打光」</strong>，並明確說明光源方向。</p>
-          </details>
-          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-            <summary class="font-bold text-sm text-slate-800 cursor-pointer">4. 改了不該改的地方</summary>
-            <p class="text-xs text-slate-600 mt-2">補救提示詞：在末尾加上<strong>「其他地方保持原樣」</strong>，並堅守單次單一修改原則。</p>
-          </details>
-          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-            <summary class="font-bold text-sm text-slate-800 cursor-pointer">5. 邊緣發虛與交界接縫</summary>
-            <p class="text-xs text-slate-600 mt-2">補救提示詞：擴圖時描述新空間邏輯（如「延伸部分接著原來的草地與天空」）；局部重繪時遮罩要向邊緣適度延伸塗抹。</p>
-          </details>
-        </div>
-        <div class="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed">
-          <strong class="text-amber-300">局部重繪 80×80 像素臨界點：</strong>
-          若要修復的手部或眼睛在原圖中小於 <strong>80×80 像素</strong>，AI 會因細節不足而無法重構結構。請先進行 AI 放大（Upscale）提升解析度，再塗抹遮罩執行局部重繪。
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== UNIT 3: 5-STEP BUILDER ==================== -->
-    <section id="unit3" class="unit-section space-y-6">
       <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
@@ -381,6 +305,82 @@
       </div>
     </section>
 
+    <!-- ==================== UNIT 3: CONVERSATIONAL EDITING ==================== -->
+    <section id="unit3" class="unit-section space-y-6">
+      <!-- AI Edit vs PS -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-xl font-black text-slate-900 mb-3">對話式修圖與傳統修圖（PS）的差別</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-1">傳統修圖軟體（Photoshop）</h3>
+            <p class="text-slate-600 text-xs leading-relaxed">透過選區與圖層做像素操作，沒選到的像素一個都不會改變。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
+            <h3 class="font-bold text-blue-900 mb-1">AI 對話修圖 / 局部重繪</h3>
+            <p class="text-blue-800 text-xs leading-relaxed">模型理解提示詞後，會將整張圖或遮罩區<strong>重新生成</strong>，靠高保真機制盡量維持原圖一致。</p>
+          </div>
+        </div>
+        <div class="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <strong>法律與倫理提醒：</strong>AI 生成與修改的圖片常含 C2PA 或 SynthID 數位水印。未經授權不得隨意改編他人肖像；新聞配圖、保險理賠、維權取證等具法律證明力之照片，切勿使用 AI 對話修圖。
+        </div>
+      </div>
+
+      <!-- Positive Description Practice Cards -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-black text-slate-900 mb-1">正面描述與語義替換練習（點擊翻看）</h2>
+        <p class="text-xs text-slate-600 mb-4">不要寫「移除汽車 / 不要有人」，改用正面描述你想看到的替代畫面。</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button onclick="this.classList.toggle('revealed')" class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition group">
+            <div class="text-xs font-bold text-red-600 mb-1">❌ 容易失敗的否定寫法</div>
+            <div class="text-sm font-bold text-slate-800">「移除畫面中的路人與汽車，不要有人」</div>
+            <div class="hidden group-[.revealed]:block mt-3 pt-3 border-t border-slate-200 text-xs text-emerald-700 font-bold">
+              ✅ 正面替換：「空蕩蕩的石板路與欄杆，其他地方保持原樣」
+            </div>
+            <div class="group-[.revealed]:hidden mt-2 text-[11px] text-blue-600">點擊看正面寫法 →</div>
+          </button>
+          <button onclick="this.classList.toggle('revealed')" class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition group">
+            <div class="text-xs font-bold text-red-600 mb-1">❌ 容易失敗的否定寫法</div>
+            <div class="text-sm font-bold text-slate-800">「把多出來的第六根手指去掉，不要畸形」</div>
+            <div class="hidden group-[.revealed]:block mt-3 pt-3 border-t border-slate-200 text-xs text-emerald-700 font-bold">
+              ✅ 正面替換：「擁有五根獨立手指的自然人類手掌，關節分明」
+            </div>
+            <div class="group-[.revealed]:hidden mt-2 text-[11px] text-blue-600">點擊看正面寫法 →</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Common Failures Accordion -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-black text-slate-900 mb-3">五大常見修圖翻車情況與補救提示詞</h2>
+        <div class="space-y-2">
+          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <summary class="font-bold text-sm text-slate-800 cursor-pointer">1. 人臉走樣（過度美顏或五官變形）</summary>
+            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「五官、臉型保持原樣，不要美顏」</strong>。若已嚴重走樣，請回到上一版重修，切勿疊加修改。</p>
+          </details>
+          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <summary class="font-bold text-sm text-slate-800 cursor-pointer">2. 文字與標誌被改寫</summary>
+            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「標籤文字與品牌標誌完全保持原樣」</strong>。出圖後務必放大核對，極小字體建議原圖另行排版。</p>
+          </details>
+          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <summary class="font-bold text-sm text-slate-800 cursor-pointer">3. 光影不搭（換背景後像貼紙）</summary>
+            <p class="text-xs text-slate-600 mt-2">補救提示詞：<strong>「按新背景的光線方向與色溫重新打光」</strong>，並明確說明光源方向。</p>
+          </details>
+          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <summary class="font-bold text-sm text-slate-800 cursor-pointer">4. 改了不該改的地方</summary>
+            <p class="text-xs text-slate-600 mt-2">補救提示詞：在末尾加上<strong>「其他地方保持原樣」</strong>，並堅守單次單一修改原則。</p>
+          </details>
+          <details class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <summary class="font-bold text-sm text-slate-800 cursor-pointer">5. 邊緣發虛與交界接縫</summary>
+            <p class="text-xs text-slate-600 mt-2">補救提示詞：擴圖時描述新空間邏輯（如「延伸部分接著原來的草地與天空」）；局部重繪時遮罩要向邊緣適度延伸塗抹。</p>
+          </details>
+        </div>
+        <div class="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed">
+          <strong class="text-amber-300">局部重繪 80×80 像素臨界點：</strong>
+          若要修復的手部或眼睛在原圖中小於 <strong>80×80 像素</strong>，AI 會因細節不足而無法重構結構。請先進行 AI 放大（Upscale）提升解析度，再塗抹遮罩執行局部重繪。
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
@@ -506,7 +506,7 @@
       });
     }
 
-    // Unit 3: Prompt Builder
+    // Unit 2: Prompt Builder
     function applySubjectTemplate(text) {
       document.getElementById('b-subject').value = text;
       updatePrompt();
